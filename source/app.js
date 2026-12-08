@@ -918,7 +918,8 @@ function showMe() {
   if (!meOv) { meEl = el('', 'me-dot'); meOv = M.overlay(gpsLast.lat, gpsLast.lng, meEl, 11); } else meOv.move(gpsLast.lat, gpsLast.lng);
 }
 async function gpsStart(ask) {
-  if (gpsId != null || DEMO || !S.me) return;
+  if (gpsId != null || !S.me) return;
+  if (DEMO) { gpsId = 'demo'; return gpsBadge(); }   // 데모: 기록 중 화면만 보여 줌
   const B = BGP();
   try {
     if (B) {
@@ -934,7 +935,7 @@ async function gpsStart(ask) {
 function gpsDenied(B) { gpsStop(true); ask('위치 권한이 필요합니다', '일일 점검 경로가 GPS로 점검 경로를 자동 기록하려면 위치 권한이 필요합니다. 설정에서 「위치 → 앱 사용 중 허용(또는 항상 허용)」과 「알림 허용」을 켜 주세요.', [['설정 열기', 'pri', () => B.openSettings()]]); }
 async function gpsStop(keepPref) {
   const B = BGP();
-  if (gpsId != null) { try { if (B) await B.removeWatcher({ id: gpsId }); else navigator.geolocation.clearWatch(gpsId); } catch (e) { } }
+  if (gpsId != null && gpsId !== 'demo') { try { if (B) await B.removeWatcher({ id: gpsId }); else navigator.geolocation.clearWatch(gpsId); } catch (e) { } }
   gpsId = null; if (TRK.dirty) pushTrack(); gpsBadge();
 }
 function gpsAuto() { gpsBadge(); if (gpsWanted() && !S.view) gpsStart(false); }
@@ -1014,7 +1015,7 @@ function openMe() {
     <div class="sec">📡 휴대폰 GPS 자동 기록 (24시간)</div>
     <div class="sw"><span class="t"><b>GPS로 점검 경로 자동 기록</b><small>${NATIVE ? '앱을 설치하고 처음 실행한 순간부터 화면이 꺼져도 24시간 기록합니다. 기록 중에는 알림 표시줄에 「위치 기록 중」이 보입니다.' : '이 브라우저가 열려 있는 동안 기록합니다. 화면이 꺼져도 기록하려면 안드로이드 앱을 설치하세요.'}</small></span>
       <label class="tg"><input type="checkbox" id="meGps" ${on ? 'checked' : ''}><span></span></label></div>
-    <div class="tagline">상태: <b>${run ? '기록 중' : '정지'}</b>${gpsLast ? ` · 마지막 위치 ${hm(gpsLast.ts.getHours() * 60 + gpsLast.ts.getMinutes())} (오차 ${Math.round(gpsLast.acc)}m)` : ''} · 오늘 기록 점 ${TRK.date === today() ? TRK.pts.length : 0}개</div>
+    <div class="tagline">상태: <b>${run ? '기록 중' : '정지'}</b>${gpsLast ? ` · 마지막 위치 ${hm(gpsLast.ts.getHours() * 60 + gpsLast.ts.getMinutes())} (오차 ${Math.round(gpsLast.acc)}m)` : ''} · ${TRK.date === today() ? '오늘' : E(TRK.date)} 기록 점 ${TRK.pts.length}개</div>
     <div class="tagline">기록된 위치는 내 「일일 점검 경로」 기록과 같은 공개 규칙을 따릅니다(기본: 나만 보기). 머문 곳(5분 이상)을 사업장과 맞추고, 머문 곳 사이를 구간(실제 출발·도착 · 실제 km · 통행료)으로 자동으로 만듭니다.</div>
     <div class="row" style="margin-top:12px"><button id="meAuto">↻ GPS로 오늘 구간 다시 만들기</button></div>
     <div class="row" style="margin-top:10px"><a href="${APP.main}" target="_blank" rel="noopener"><button>🏠 통합관리 시스템</button></a><button class="red" id="bOut">로그아웃</button></div></div>`);
