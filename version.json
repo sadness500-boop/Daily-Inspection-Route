@@ -1,8 +1,8 @@
 {
-  "version": "1.1.0",
+  "version": "1.1.1",
   "date": "2026-12-09",
-  "note": "휴대폰 GPS 기반 구동 — 앱 설치 후 24시간 자동 기록 · 머문 곳·구간 자동 생성 · 내 정보에서 정지/재개 · 일반 사용자 화면 정리",
-  "html": "releases/Daily-Inspection-Route_v1.1.0.html",
-  "apk": "releases/Daily-Inspection-Route_v1.1.0.apk",
+  "note": "메인 화면 프로그램 이름 옆 버전 표시 · 카카오맵에 내 위치 실시간 표시(📍 따라가기)",
+  "html": "releases/Daily-Inspection-Route_v1.1.1.html",
+  "apk": "releases/Daily-Inspection-Route_v1.1.1.apk",
   "pc_min": "1.0.0"
 }

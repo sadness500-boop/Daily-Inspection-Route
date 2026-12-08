@@ -1,6 +1,6 @@
 {
   "name": "daily-inspection-route",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "private": true,
   "description": "Daily Inspection Route(일일 점검 경로) — 안드로이드 앱 포장(Capacitor). Designed & Developed by Rat Rae Choi",
   "scripts": {

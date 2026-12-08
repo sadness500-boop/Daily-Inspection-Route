@@ -6,7 +6,7 @@
  * ===================================================================== */
 (function () {
 'use strict';
-const APP = { code: 'stdr', name: 'Daily Inspection Route (일일 점검 경로)', ver: '1.1.0',
+const APP = { code: 'stdr', name: 'Daily Inspection Route (일일 점검 경로)', ver: '1.1.1',
   web: 'https://sadness500-boop.github.io/Daily-Inspection-Route/',
   main: 'https://sadness500-boop.github.io/S-Tec-Operations-and-Sales-Integrated-Management-System/',
   manual: 'https://sadness500-boop.github.io/Daily-Inspection-Route/manuals/Daily-Inspection-Route_사용자매뉴얼.pdf',
@@ -857,9 +857,15 @@ function boot() {
   $('gpsBadge').onclick = openMe;
   $('tSites').onclick = () => { S.siteOn = !S.siteOn; $('tSites').classList.toggle('on', S.siteOn); drawSites(); };
   $('tFit').onclick = () => drawRoute(true);
-  $('tGps').onclick = () => navigator.geolocation && navigator.geolocation.getCurrentPosition(p => M.center(p.coords.latitude, p.coords.longitude, 4), e => toast('위치를 가져오지 못했습니다: ' + e.message));
+  $('tGps').onclick = () => {   // 내 위치로 이동 + 따라가기(다시 누르면 해제)
+    if (meFollow) { meFollow = false; $('tGps').classList.remove('follow'); return toast('내 위치 따라가기를 껐습니다'); }
+    meFollow = true; $('tGps').classList.add('follow');
+    if (gpsLast) M.center(gpsLast.lat, gpsLast.lng, 4); else toast('내 위치를 찾는 중입니다…');
+    liveStart(true);
+  };
   if (innerWidth < 700) { $('panel').classList.add('nohero'); setTimeout(() => $('mapNote').classList.add('hidden'), 12000); }
   heroLbl();
+  $('verTag').textContent = 'v' + APP.ver;
   $('bUnfold').onclick = () => $('panel').classList.remove('fold');
   if (DEMO) {
     S.me = { id: 'me', name: '최민영', dept: '동부지사', role: 'owner', email: 'demo@stec.kr' }; S.owner = QS.get('as') !== 'user'; if (!S.owner) S.me.role = 'user';
@@ -915,8 +921,20 @@ function onFix(lat, lng, acc, ts) {
 }
 function showMe() {
   if (!M || !gpsLast) return;
-  if (!meOv) { meEl = el('', 'me-dot'); meOv = M.overlay(gpsLast.lat, gpsLast.lng, meEl, 11); } else meOv.move(gpsLast.lat, gpsLast.lng);
+  if (!meOv) { meEl = el('', 'me-dot'); meEl.title = '내 위치'; meOv = M.overlay(gpsLast.lat, gpsLast.lng, meEl, 11); } else meOv.move(gpsLast.lat, gpsLast.lng);
+  meEl.title = `내 위치 · ${hm(gpsLast.ts.getHours() * 60 + gpsLast.ts.getMinutes())} (오차 ${Math.round(gpsLast.acc)}m)`;
+  if (meFollow) M.center(gpsLast.lat, gpsLast.lng);
 }
+/* 지도에 내 위치 실시간 표시 — GPS 기록을 꺼 둔 때에도 화면에만 보여 줌(저장하지 않음) */
+let liveId = null, meFollow = false;
+function liveStart(ask) {
+  if (DEMO) { showMe(); return; }
+  if ((gpsId != null) || liveId != null || !navigator.geolocation || document.hidden) return;
+  liveId = navigator.geolocation.watchPosition(p => { if (gpsId != null) return liveStop(); gpsLast = { lat: p.coords.latitude, lng: p.coords.longitude, acc: p.coords.accuracy, ts: new Date(p.timestamp) }; showMe(); },
+    e => { liveStop(); if (ask) toast(e.code === 1 ? '위치 권한이 꺼져 있습니다 — 설정(브라우저 주소창 자물쇠)에서 위치를 허용하세요' : '위치를 가져오지 못했습니다: ' + e.message); },
+    { enableHighAccuracy: true, maximumAge: 5000, timeout: 30000 });
+}
+function liveStop() { if (liveId != null) { try { navigator.geolocation.clearWatch(liveId); } catch (e) { } liveId = null; } }
 async function gpsStart(ask) {
   if (gpsId != null || !S.me) return;
   if (DEMO) { gpsId = 'demo'; return gpsBadge(); }   // 데모: 기록 중 화면만 보여 줌
@@ -936,10 +954,10 @@ function gpsDenied(B) { gpsStop(true); ask('위치 권한이 필요합니다', '
 async function gpsStop(keepPref) {
   const B = BGP();
   if (gpsId != null && gpsId !== 'demo') { try { if (B) await B.removeWatcher({ id: gpsId }); else navigator.geolocation.clearWatch(gpsId); } catch (e) { } }
-  gpsId = null; if (TRK.dirty) pushTrack(); gpsBadge();
+  gpsId = null; if (TRK.dirty) pushTrack(); gpsBadge(); liveStart(false);
 }
-function gpsAuto() { gpsBadge(); if (gpsWanted() && !S.view) gpsStart(false); }
-document.addEventListener('visibilitychange', () => { if (document.hidden) { if (TRK.dirty) pushTrack(); } else if (gpsId != null && TRK.date === S.date && !S.view) { showMe(); autoLegs(); drawTrack(); } });
+function gpsAuto() { gpsBadge(); if (gpsWanted() && !S.view) gpsStart(false); setTimeout(() => liveStart(false), 1500); }
+document.addEventListener('visibilitychange', () => { if (document.hidden) { liveStop(); if (TRK.dirty) pushTrack(); } else liveStart(false); if (document.hidden) { } else if (gpsId != null && TRK.date === S.date && !S.view) { showMe(); autoLegs(); drawTrack(); } });
 function gpsBadge() {
   const b = $('gpsBadge'); if (!b) return;
   const on = gpsId != null;

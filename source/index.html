@@ -39,6 +39,9 @@ textarea{min-height:64px;resize:vertical}
 .top{position:fixed;top:0;left:0;right:0;z-index:1200;display:flex;align-items:center;gap:8px;padding:8px 12px calc(8px) max(12px,env(safe-area-inset-left));padding-top:max(8px,env(safe-area-inset-top));background:rgba(12,35,80,.92);backdrop-filter:blur(10px);color:#fff;box-shadow:0 2px 12px rgba(0,0,0,.25)}
 .top .brand{display:flex;align-items:center;gap:9px;cursor:pointer;min-width:0;flex:0 1 auto;overflow:hidden}.top h1{overflow:hidden;text-overflow:ellipsis}
 .top .appicon{width:40px;height:40px;border-radius:10px;box-shadow:0 1px 4px rgba(0,0,0,.4)}
+.me-dot::after{content:"";position:absolute;inset:-9px;border-radius:50%;border:2px solid rgba(28,126,214,.55);animation:mePulse 1.8s ease-out infinite}
+@keyframes mePulse{0%{transform:scale(.5);opacity:1}100%{transform:scale(1.8);opacity:0}}
+#tGps.follow{background:#1c7ed6;color:#fff}
 .top h1{margin:0;font-size:16px;line-height:1.15;font-weight:800}
 .top h1 small{display:block;font-size:12px;font-weight:600;color:#9fd8b2}
 .top .sp{flex:1}
@@ -53,7 +56,7 @@ textarea{min-height:64px;resize:vertical}
 @media(max-width:600px){.top{gap:5px;padding-left:8px;padding-right:8px}.top h1{font-size:13px;white-space:nowrap}.top .sp{display:none}.top .brand{flex:1 1 auto}.top .appicon{width:34px;height:34px}.top button{padding:0 8px}.top .who b{display:none}#bTheme{display:none}}
 </style>
 <header class="top" id="top">
-  <div class="brand" id="brand" title="처음 화면"><img class="appicon" id="appIcon" alt=""><h1>Daily Inspection Route<small>일일 점검 경로 · 에스텍 그룹</small></h1></div>
+  <div class="brand" id="brand" title="처음 화면"><img class="appicon" id="appIcon" alt=""><h1>Daily Inspection Route <span class="ver" id="verTag"></span><small>일일 점검 경로 · 에스텍 그룹</small></h1></div>
   <span class="sp"></span>
   <button id="bGuide" title="사용자 매뉴얼">📘<span class="lbl"> 매뉴얼</span></button>
   <button id="bXls" title="차량일지 엑셀">📊<span class="lbl"> 엑셀</span></button>
@@ -174,7 +177,8 @@ textarea{min-height:64px;resize:vertical}
 .bar .gps small{font-size:11px;font-weight:500;opacity:.85}
 .bar .gps.on{background:#e6f6ec;border-color:var(--green);color:#11632f}
 .bar .gps.off{background:#fff3e6;border-color:var(--amber);color:#8a4a00}
-.me-dot{width:18px;height:18px;border-radius:50%;background:#1c7ed6;border:3px solid #fff;box-shadow:0 0 0 7px rgba(28,126,214,.25),0 1px 4px rgba(0,0,0,.4)}
+.top h1 .ver{display:inline-block;vertical-align:middle;margin-left:4px;padding:1px 7px;border-radius:9px;background:rgba(159,216,178,.22);color:#9fd8b2;font-size:11px;font-weight:700;letter-spacing:.2px}
+.me-dot{position:relative;width:18px;height:18px;height:18px;border-radius:50%;background:#1c7ed6;border:3px solid #fff;box-shadow:0 0 0 7px rgba(28,126,214,.25),0 1px 4px rgba(0,0,0,.4)}
 .bar .rp{flex:1;display:flex;align-items:center;gap:8px}
 .bar .rp input[type=range]{padding:0;border:0;accent-color:var(--green);min-height:0}
 .bar .clock{font-size:20px;font-weight:800;width:86px;text-align:right}
