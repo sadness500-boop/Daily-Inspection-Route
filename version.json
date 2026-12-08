@@ -1,8 +1,8 @@
 {
-  "version": "1.0.1",
+  "version": "1.1.0",
   "date": "2026-12-09",
-  "note": "카카오맵 JavaScript 키 내장 — 서버 설정 없이도 모든 화면이 카카오맵으로 열림",
-  "html": "releases/Daily-Inspection-Route_v1.0.1.html",
-  "apk": "releases/Daily-Inspection-Route_v1.0.1.apk",
+  "note": "휴대폰 GPS 기반 구동 — 앱 설치 후 24시간 자동 기록 · 머문 곳·구간 자동 생성 · 내 정보에서 정지/재개 · 일반 사용자 화면 정리",
+  "html": "releases/Daily-Inspection-Route_v1.1.0.html",
+  "apk": "releases/Daily-Inspection-Route_v1.1.0.apk",
   "pc_min": "1.0.0"
 }

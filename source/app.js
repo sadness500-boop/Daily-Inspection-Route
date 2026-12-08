@@ -6,7 +6,7 @@
  * ===================================================================== */
 (function () {
 'use strict';
-const APP = { code: 'stdr', name: 'Daily Inspection Route (일일 점검 경로)', ver: '1.0.1',
+const APP = { code: 'stdr', name: 'Daily Inspection Route (일일 점검 경로)', ver: '1.1.0',
   web: 'https://sadness500-boop.github.io/Daily-Inspection-Route/',
   main: 'https://sadness500-boop.github.io/S-Tec-Operations-and-Sales-Integrated-Management-System/',
   manual: 'https://sadness500-boop.github.io/Daily-Inspection-Route/manuals/Daily-Inspection-Route_사용자매뉴얼.pdf',
@@ -279,6 +279,7 @@ async function loadDay() {
   if (S.tab !== 'day') setTab('day'); else renderPanel();
   drawRoute(true); summary();
   if (S.route.legs.some(l => l.from?.lat != null && l.to?.lat != null && !l.path)) calcAll();
+  loadTrack(d).then(() => { drawTrack(); if (!S.view && TRK.pts.length) autoLegs(); });
 }
 let saveT;
 function save() {
@@ -326,6 +327,7 @@ function totals(r) {
 }
 async function calcLeg(i, quiet) {
   const r = S.route, l = r.legs[i]; if (!l || !l.from || !l.to || l.from.lat == null || l.to.lat == null) return;
+  if (l.src === 'gps' && !l.fromFixed && !l.toFixed) return;   // GPS로 기록된 구간은 실제 이동 경로·km를 그대로 둠
   const mode = legMode(r, l), key = [mode, l.from.lat, l.from.lng, l.to.lat, l.to.lng].join(',');
   if (l.ck === key && l.path) return;
   const res = await routeFor(mode, l.from, l.to);
@@ -344,7 +346,7 @@ function simplify(p, tol = 8) {   // 저장 용량을 줄이려고 경로 점을
 function setLegPoint(i, end, pt) {
   const r = S.route; if (S.view) return;
   if (i == null) { r.legs.push(newLeg()); i = r.legs.length - 1; }
-  const l = r.legs[i]; l[end] = pt;
+  const l = r.legs[i]; l[end] = pt; if (l.auto) l[end + 'Fixed'] = true;
   if (end === 'to' && r.legs[i + 1] && !r.legs[i + 1].from) r.legs[i + 1].from = pt;
   S.cur = i; save(); setTab('day'); calcLeg(i);
 }
@@ -442,7 +444,7 @@ function legCard(l, i, base) {
         <div><b class="num">${l.sec ? durTxt(l.sec) : '-'}</b><span>예상 소요</span></div>
         <div><b class="num">${act}</b><span>실제 소요</span></div>
       </div>
-      <div class="tagline">${l.src === 'kakao' ? '카카오 길찾기' : l.src === 'est' ? '<em>추정값</em>(직선거리×1.25 — 카카오 경로 연결 전)' : l.from && l.to ? '계산 중…' : '두 지점을 정하면 자동 계산'}${est ? ` · 예상 도착 ${est}` : ''}${l.fare ? ` · 대중교통 요금 ${won(l.fare)}원` : ''}${m === 'moto' ? ' · 오토바이는 고속도로·자동차전용도로 제외' : ''}</div>
+      <div class="tagline">${l.src === 'gps' ? (l.live ? '📡 <em>GPS 이동 중</em>' : '📡 GPS 실제 이동 기록') + ' · 통행료는 카카오 길찾기 기준' : l.src === 'kakao' ? '카카오 길찾기' : l.src === 'est' ? '<em>추정값</em>(직선거리×1.25 — 카카오 경로 연결 전)' : l.from && l.to ? '계산 중…' : '두 지점을 정하면 자동 계산'}${est ? ` · 예상 도착 ${est}` : ''}${l.fare ? ` · 대중교통 요금 ${won(l.fare)}원` : ''}${m === 'moto' ? ' · 오토바이는 고속도로·자동차전용도로 제외' : ''}</div>
     </div></div>`;
 }
 function bindLegClicks(b) {
@@ -588,7 +590,7 @@ async function openShare() {
       if (!ok) { x.checked = !x.checked; return; } const s = st(x.dataset.id); if (x.checked) { if (s) s.allowed = true; else list.push({ viewer: x.dataset.id, allowed: true }); } else { const i = list.findIndex(z => z.viewer === x.dataset.id); if (i >= 0) list.splice(i, 1); }
       $('shCnt').textContent = list.filter(z => z.allowed).length; toast(x.checked ? '보기를 허용했습니다' : '허용을 해제했습니다 (나만 보기)'); }); };
   dlg(`<div class="bh"><h3>🔒 내 기록 공개 설정</h3><button class="sm" data-close>✕</button></div><div class="bb">
-    <div class="info">내 「일일 점검 경로」 기록은 처음에 <b>나만 볼 수 있습니다</b>(제작자 제외). 보여 줄 사람만 켜세요. 지금 허용한 사람: <b id="shCnt">${list.filter(z => z.allowed).length}</b>명</div>
+    <div class="info">내 「일일 점검 경로」 기록은 처음에 <b>나만 볼 수 있습니다</b>${S.owner ? '(제작자 제외)' : ''}. 보여 줄 사람만 켜세요. 지금 허용한 사람: <b id="shCnt">${list.filter(z => z.allowed).length}</b>명</div>
     <input id="shQ" placeholder="이름·소속 검색" style="margin:10px 0">
     <div id="shRows"></div></div><div class="bf"><button class="pri" data-close>닫기</button></div>`);
   $('shQ').oninput = e => { q = e.target.value; draw(); }; draw();
@@ -806,11 +808,12 @@ function openGuide() {
   dlg(`<div class="bh"><h3>📘 사용자 매뉴얼 — Daily Inspection Route</h3><button class="sm" data-close>✕</button></div><div class="bb guide">
     <p><a href="${APP.manual}" target="_blank" rel="noopener">📄 화면 사진이 들어간 사용자 매뉴얼(PDF) 열기</a></p>
     <h4>1. 화면 구성</h4><ul><li><b>가운데 지도</b>: 카카오맵. 색 점 = 에스텍 그룹 사업장(파랑 동부 · 초록 서부 · 주황 남부 · 보라 중부), 빨강 「본」 = 본사, 남색 「지」 = 지사.</li><li><b>왼쪽 패널</b>: 오늘 경로 · 두 지점 · 사업장 · 기록 보기.</li><li><b>아래 막대</b>: 하루 구간 수 · 운행거리 · 통행료 · 운행시간 · ▶ 경로 재생.</li></ul>
+    <h4>📡 휴대폰 GPS 자동 기록(기본 구동 방식)</h4><ol><li>안드로이드 앱을 설치하고 처음 열어 로그인하면 위치 권한을 묻습니다 — 「앱 사용 중 허용(또는 항상 허용)」과 알림을 허용하세요.</li><li>그 순간부터 화면이 꺼져도 24시간 위치를 기록합니다(알림 표시줄에 「위치 기록 중」).</li><li>5분 이상 머문 곳을 찾아 사업장 이름과 맞추고, 머문 곳 사이를 구간으로 자동으로 만듭니다 — 실제 출발·도착 시각, 실제 이동 km, 통행료.</li><li>업무용도만 적으면 차량일지가 완성됩니다. 지점 이름이 틀리면 지점을 눌러 고칩니다.</li><li>정지하려면 화면 아래 「📡 GPS」 또는 상단 이름 → 내 정보 → 「GPS로 점검 경로 자동 기록」을 끕니다.</li></ol>
     <h4>2. 하루 점검 경로 만들기</h4><ol><li>날짜를 고릅니다(기본 오늘).</li><li><b>이동수단</b>을 처음에 정합니다: 도보 / 대중교통 / 자차(자전거·오토바이·자동차·경차·승합차·대형버스).</li><li>「＋ 구간 추가」 → 지점 A(출발)·지점 B(도착)를 고릅니다. 사업장 목록 · 카카오 장소 검색 · 지도에서 찍기 · 현재 위치 중 편한 방법을 씁니다.</li><li>다음 구간을 추가하면 앞 구간의 도착지가 자동으로 출발지가 됩니다(1구간 A→B, 2구간 C→D, 3구간 E→F …).</li><li>특정 구간만 다른 이동수단이면 구간 머리의 선택 칸에서 바꿉니다.</li><li>출발·도착할 때 「지금」을 누르면 <b>실제 출발시간·도착시간</b>이 들어갑니다(직접 입력도 됨).</li><li>운행거리(km)·통행료(고속도로·유료도로)·예상 소요가 자동 계산됩니다. 숫자를 누르면 직접 고칠 수 있습니다(✎).</li></ol>
     <h4>3. 두 지점 조회</h4><p>불특정 지점 1·2를 고르고 이동수단·출발 시각을 정한 뒤 「경로 조회」 → km · 통행료 · 예상 도착. 「오늘 경로에 구간으로 추가」로 바로 기록합니다.</p>
     <h4>4. 차량일지 엑셀</h4><p>상단 📊 엑셀 → 기간을 고르고 「엑셀 만들기」. 「일일 점검 경로 data」의 ■ 차량일지 양식(운행시간 · 출발지명 · 도착지명 · 업무용도 · 운행거리 · 통행료)으로 만들어집니다. 기존 일일동향보고 엑셀을 불러와 구간으로 바꿀 수도 있습니다.</p>
     <h4>5. 경로 재생</h4><p>아래 ▶ 를 누르면 실제 출발·도착 시각대로 차량 표시가 도로를 따라 이동합니다. 막대를 끌어 원하는 시각으로 이동할 수 있습니다.</p>
-    <h4>6. 공개 설정(중요)</h4><p>내 기록은 처음부터 <b>나만</b> 봅니다(제작자 제외). 🔒 공개 설정에서 보여 줄 사람만 켭니다. 제작자가 🔒 잠근 항목은 바꿀 수 없습니다. 허용받은 다른 사람의 기록은 「👀 기록 보기」에서 봅니다(보기 전용).</p>
+    <h4>6. 공개 설정(중요)</h4><p>내 기록은 처음부터 <b>나만</b> 봅니다${S.owner ? '(제작자 제외)' : ''}. 🔒 공개 설정에서 보여 줄 사람만 켭니다. 제작자가 🔒 잠근 항목은 바꿀 수 없습니다. 허용받은 다른 사람의 기록은 「👀 기록 보기」에서 봅니다(보기 전용).</p>
     <h4>7. 자주 묻는 질문</h4><ul><li><b>지도가 회색/기본 지도</b>: 제작자가 카카오맵 키를 등록해야 합니다.</li><li><b>km가 「추정값」</b>: 카카오 길찾기 연결 전이라 직선거리×1.25로 계산한 값입니다.</li><li><b>오토바이 통행료</b>: 오토바이는 고속도로를 다닐 수 없어 일반도로 경로로 계산됩니다.</li></ul>
     <p style="color:var(--mut);font-size:12px">버전 ${APP.ver} · 문의: 제작자</p></div>`, true);
 }
@@ -837,7 +840,7 @@ function demoRoute() {
 function start() {
   $('whoName').textContent = S.me.name; $('whoRole').textContent = S.owner ? '제작자' : S.me.role === 'admin' ? '관리자' : '사용자';
   $('bOwner').classList.toggle('hidden', !S.owner);
-  initMap().then(() => { M.onClick(mapClicked); drawSites(); loadDay(); addEventListener('resize', () => M.relayout()); });
+  initMap().then(() => { M.onClick(mapClicked); drawSites(); loadDay(); addEventListener('resize', () => M.relayout()); gpsAuto(); });
 }
 function boot() {
   $('appIcon').src = ASSET.icon; $('hero').style.backgroundImage = `url(${ASSET.heroAnim})`;
@@ -850,8 +853,8 @@ function boot() {
   $('bTheme').onclick = () => { const d = document.documentElement, v = d.dataset.theme === 'dark' ? 'light' : 'dark'; d.dataset.theme = v; lsSet('stdr_theme', v); };
   $('brand').onclick = () => { S.view = null; viewBar(); S.date = today(); loadDay(); };
   $('bViewMine').onclick = () => { S.view = null; viewBar(); loadDay(); };
-  $('who').onclick = () => dlg(`<div class="bh"><h3>👤 ${E(S.me.name)}</h3><button class="sm" data-close>✕</button></div><div class="bb"><div class="info">${E(S.me.dept || '')} · ${E(S.owner ? '제작자' : S.me.role === 'admin' ? '관리자' : '사용자')}<br>${E(S.me.email || '')}</div>
-      <div class="row" style="margin-top:10px"><a href="${APP.main}" target="_blank" rel="noopener"><button>🏠 통합관리 시스템</button></a><button class="red" id="bOut">로그아웃</button></div></div>`) || ($('bOut').onclick = logout);
+  $('who').onclick = openMe;
+  $('gpsBadge').onclick = openMe;
   $('tSites').onclick = () => { S.siteOn = !S.siteOn; $('tSites').classList.toggle('on', S.siteOn); drawSites(); };
   $('tFit').onclick = () => drawRoute(true);
   $('tGps').onclick = () => navigator.geolocation && navigator.geolocation.getCurrentPosition(p => M.center(p.coords.latitude, p.coords.longitude, 4), e => toast('위치를 가져오지 못했습니다: ' + e.message));
@@ -862,6 +865,7 @@ function boot() {
     S.me = { id: 'me', name: '최민영', dept: '동부지사', role: 'owner', email: 'demo@stec.kr' }; S.owner = QS.get('as') !== 'user'; if (!S.owner) S.me.role = 'user';
     S.prefs.branch = '동부'; S.date = QS.get('date') || '2026-12-07';
     const c = cacheGet('me'); if (!c['2026-12-07']) { c['2026-12-07'] = demoRoute(); }
+    gpsLast = { lat: STEC.hq.lat, lng: STEC.hq.lng, acc: 12, ts: new Date() };
     return start();
   }
   SB = supabase.createClient(SB_CFG.url, SB_CFG.key, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false, storageKey: SESSION_KEY } });
@@ -872,6 +876,154 @@ async function verCheck() { try { const v = await (await fetch('version.json?ts=
   if (v.version && v.version !== APP.ver) { const b = el(`새 버전 v${E(v.version)}이 있습니다 — <button class="sm pri" id="bReload">새로고침</button>`, 'toast'); document.body.appendChild(b); $('bReload').onclick = () => location.reload(); } } catch (e) { } }
 if (/^https:/.test(location.protocol) && !window.Capacitor && 'serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => { });
 if (/^https?:/.test(location.protocol)) { setTimeout(verCheck, 8000); setInterval(verCheck, 30 * 60000); }
-window.DIR = { S, APP, calcAll, exportXls, openGuide, openShare, openOwner, openXls, setTab };
+
+/* =====================================================================
+ * 📡 휴대폰 GPS 기반 구동 — 앱 설치 후 첫 실행부터 24시간 자동 기록(안드로이드 앱: 화면이 꺼져도 기록)
+ *   · 위치는 본인 기록(dr_tracks)으로만 저장 — 공개 설정 규칙(본인 · 제작자 · 허용한 사람)을 그대로 따름
+ *   · 머문 곳(5분 이상)을 찾아 사업장과 맞추고, 머문 곳 사이를 구간으로 자동 생성(실제 출발·도착 · 실제 km · 통행료)
+ *   · 사용자 정보(이름 단추)에서 언제든 정지 · 재개
+ * ===================================================================== */
+const TRK = { date: '', pts: [], dirty: false };
+const NATIVE = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
+const MOBILE = NATIVE || /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent);
+const BGP = () => window.Capacitor?.Plugins?.BackgroundGeolocation;
+let gpsId = null, gpsLast = null, meOv = null, meEl = null, trkShapes = [], autoT = null, pushT = null;
+const trkKey = d => `stdr_trk_${S.me?.id}_${d}`;
+const gpsWanted = () => S.prefs.gps === undefined ? MOBILE : !!S.prefs.gps;
+async function loadTrack(d) {
+  TRK.date = d; TRK.pts = []; const id = ownerId();
+  if (!S.view) TRK.pts = jGet(trkKey(d), []);
+  if (!DEMO && SB) { const q = await SB.from('dr_tracks').select('pts').eq('owner', id).eq('track_date', d).maybeSingle();
+    if (!q.error && q.data && q.data.pts) { const m = new Map(); [...q.data.pts, ...TRK.pts].forEach(p => m.set(p[0], p)); TRK.pts = [...m.values()].sort((a, b) => a[0] - b[0]); } }
+  if (DEMO && d === '2026-12-08' && !TRK.pts.length) TRK.pts = demoTrack();
+}
+function saveTrack() { if (S.view || !S.me) return; lsSet(trkKey(TRK.date), JSON.stringify(TRK.pts)); TRK.dirty = true; clearTimeout(pushT); pushT = setTimeout(pushTrack, 60000); }
+async function pushTrack() {
+  if (DEMO || !SB || !TRK.dirty) return; TRK.dirty = false;
+  const q = await SB.from('dr_tracks').upsert({ owner: S.me.id, track_date: TRK.date, pts: TRK.pts, updated_at: new Date().toISOString() });
+  if (q.error) TRK.dirty = true;
+}
+function onFix(lat, lng, acc, ts) {
+  if (acc > 80) return;
+  const d = new Date(ts || Date.now()), day = ymd(d), t = Math.round(d.getHours() * 3600 + d.getMinutes() * 60 + d.getSeconds());
+  if (day !== TRK.date) { if (TRK.dirty) pushTrack(); if (day === S.date || TRK.date === S.date) { TRK.date = day; TRK.pts = jGet(trkKey(day), []); } else { TRK.date = day; TRK.pts = jGet(trkKey(day), []); } }
+  const L = TRK.pts[TRK.pts.length - 1];
+  gpsLast = { lat, lng, acc, ts: d };
+  if (!L || hav({ lat: L[1], lng: L[2] }, { lat, lng }) >= 15 || t - L[0] >= 120) { TRK.pts.push([t, +lat.toFixed(6), +lng.toFixed(6), Math.round(acc)]); saveTrack(); }
+  if (!document.hidden) { showMe(); gpsBadge(); }
+  clearTimeout(autoT); autoT = setTimeout(() => { if (!document.hidden && S.date === TRK.date && !S.view) { autoLegs(); drawTrack(); } }, 20000);
+}
+function showMe() {
+  if (!M || !gpsLast) return;
+  if (!meOv) { meEl = el('', 'me-dot'); meOv = M.overlay(gpsLast.lat, gpsLast.lng, meEl, 11); } else meOv.move(gpsLast.lat, gpsLast.lng);
+}
+async function gpsStart(ask) {
+  if (gpsId != null || DEMO || !S.me) return;
+  const B = BGP();
+  try {
+    if (B) {
+      gpsId = await B.addWatcher({ backgroundTitle: '일일 점검 경로 — 위치 기록 중', backgroundMessage: '점검 경로를 자동 기록하고 있습니다. 정지: 앱 › 이름 › GPS 자동 기록', requestPermissions: true, stale: false, distanceFilter: 10 },
+        (loc, err) => { if (err) { if (err.code === 'NOT_AUTHORIZED') gpsDenied(B); return; } onFix(loc.latitude, loc.longitude, loc.accuracy, loc.time); });
+    } else if (navigator.geolocation) {
+      gpsId = navigator.geolocation.watchPosition(p => onFix(p.coords.latitude, p.coords.longitude, p.coords.accuracy, p.timestamp),
+        e => { if (e.code === 1) { gpsStop(true); if (ask) toast('위치 권한이 거부되었습니다 — 브라우저 주소창의 위치 권한을 허용하세요'); } }, { enableHighAccuracy: true, maximumAge: 5000, timeout: 30000 });
+    } else return toast('이 기기는 위치 기능을 쓸 수 없습니다');
+  } catch (e) { gpsId = null; toast('GPS를 시작하지 못했습니다: ' + (e.message || e)); }
+  gpsBadge();
+}
+function gpsDenied(B) { gpsStop(true); ask('위치 권한이 필요합니다', '일일 점검 경로가 GPS로 점검 경로를 자동 기록하려면 위치 권한이 필요합니다. 설정에서 「위치 → 앱 사용 중 허용(또는 항상 허용)」과 「알림 허용」을 켜 주세요.', [['설정 열기', 'pri', () => B.openSettings()]]); }
+async function gpsStop(keepPref) {
+  const B = BGP();
+  if (gpsId != null) { try { if (B) await B.removeWatcher({ id: gpsId }); else navigator.geolocation.clearWatch(gpsId); } catch (e) { } }
+  gpsId = null; if (TRK.dirty) pushTrack(); gpsBadge();
+}
+function gpsAuto() { gpsBadge(); if (gpsWanted() && !S.view) gpsStart(false); }
+document.addEventListener('visibilitychange', () => { if (document.hidden) { if (TRK.dirty) pushTrack(); } else if (gpsId != null && TRK.date === S.date && !S.view) { showMe(); autoLegs(); drawTrack(); } });
+function gpsBadge() {
+  const b = $('gpsBadge'); if (!b) return;
+  const on = gpsId != null;
+  b.className = 'gps ' + (on ? 'on' : 'off');
+  b.innerHTML = on ? `📡 GPS 기록 중<small>${gpsLast ? '마지막 ' + hm(gpsLast.ts.getHours() * 60 + gpsLast.ts.getMinutes()) : '위치 찾는 중…'}</small>` : `📡 GPS 정지<small>${gpsWanted() ? '시작 중…' : '내 정보에서 켜기'}</small>`;
+}
+function drawTrack() {
+  trkShapes.forEach(x => x.remove()); trkShapes = [];
+  if (!M || TRK.date !== S.date || TRK.pts.length < 2) return;
+  trkShapes.push(M.line(TRK.pts.map(p => [p[1], p[2]]), { color: '#5f6b7d', weight: 3, opacity: .55, dash: true, z: 1 }));
+}
+/* 머문 곳 찾기 → 구간 자동 생성 */
+function stays(P) {
+  const out = []; let i = 0;
+  while (i < P.length) {
+    let j = i + 1; while (j < P.length && hav({ lat: P[i][1], lng: P[i][2] }, { lat: P[j][1], lng: P[j][2] }) < 120) j++;
+    const dur = P[j - 1][0] - P[i][0];
+    if (dur >= 300 || (i === 0 && j - i >= 2 && dur >= 120)) { const g = P.slice(i, j); out.push({ i0: i, i1: j - 1, t0: P[i][0], t1: P[j - 1][0], lat: g.reduce((a, b) => a + b[1], 0) / g.length, lng: g.reduce((a, b) => a + b[2], 0) / g.length }); }
+    i = j;
+  }
+  return out;
+}
+function nearPlace(p) { let best = null, bd = 1e9; [...S.places.map(x => ({ ...x, kind: 'place' })), ...PLACES0].forEach(q => { const d = hav(p, q); if (d < bd) { bd = d; best = q; } }); return bd <= 250 ? best : null; }
+let autoBusy = false;
+async function autoLegs() {
+  if (autoBusy || S.view || !S.route || TRK.date !== S.route.date) return; autoBusy = true;
+  try {
+    const P = TRK.pts, st = stays(P), r = S.route;
+    const prev = new Map(r.legs.filter(l => l.auto).map(l => [l.autoKey, l]));
+    const auto = [];
+    for (let k = 0; k + 1 < st.length; k++) {
+      const a = st[k], b = st[k + 1], seg = P.slice(a.i1, b.i0 + 1); if (seg.length < 2) continue;
+      const path = seg.map(p => [p[1], p[2]]); let m = 0; for (let x = 1; x < path.length; x++) m += dA(path[x - 1], path[x]);
+      if (m < 200) continue;
+      const pa = nearPlace(a), pb = nearPlace(b), key = `${a.t1}|${b.t0}`;
+      const from = pa ? { ...ptOf(pa) } : { name: `머문 곳 ${hm(a.t0 / 60)}`, lat: a.lat, lng: a.lng, kind: 'gps' };
+      const to = pb ? { ...ptOf(pb) } : { name: `머문 곳 ${hm(b.t0 / 60)}`, lat: b.lat, lng: b.lng, kind: 'gps' };
+      const v = m / Math.max(60, b.t0 - a.t1) * 3.6;
+      const old = prev.get(key) || {};
+      const mode = old.mode ?? (v < 7 ? 'walk' : '');
+      const leg = { id: old.id || uid(), auto: true, autoKey: key, from: old.fromFixed ? old.from : from, to: old.toFixed ? old.to : to, fromFixed: old.fromFixed, toFixed: old.toFixed,
+        mode, purpose: old.purpose || '', dep: hm(a.t1 / 60), arr: hm(b.t0 / 60), km: Math.round(m / 100) / 10, gpsKm: Math.round(m / 100) / 10, path: simplify(path, 15), src: 'gps',
+        toll: old.toll, tollM: old.tollM, kmM: old.kmM, sec: b.t0 - a.t1, ck: old.ck };
+      // 통행료는 같은 출발·도착을 카카오 길찾기로 확인(차량일 때만)
+      const lm = legMode(r, leg);
+      if (MODES[lm]?.api === 'navi' && leg.toll == null) { const res = await routeFor(lm, leg.from, leg.to); if (res.src === 'kakao') leg.toll = res.toll || 0; }
+      if (leg.toll == null) leg.toll = 0;
+      auto.push(leg);
+    }
+    // 아직 끝나지 않은(이동 중) 마지막 구간: 마지막 머문 곳 → 현재 위치
+    const last = st[st.length - 1];
+    if (last && P.length - 1 > last.i1) { const seg = P.slice(last.i1); const path = seg.map(p => [p[1], p[2]]); let m = 0; for (let x = 1; x < path.length; x++) m += dA(path[x - 1], path[x]);
+      if (m >= 300) { const pa = nearPlace(last); const old = prev.get('live') || {}; auto.push({ id: old.id || uid(), auto: true, autoKey: 'live', live: true, from: pa ? ptOf(pa) : { name: `머문 곳 ${hm(last.t0 / 60)}`, lat: last.lat, lng: last.lng, kind: 'gps' },
+        to: { name: '이동 중(현재 위치)', lat: path[path.length - 1][0], lng: path[path.length - 1][1], kind: 'gps' }, mode: old.mode ?? '', purpose: old.purpose || '', dep: hm(last.t1 / 60), arr: '', km: Math.round(m / 100) / 10, path: simplify(path, 15), src: 'gps', toll: 0, sec: seg[seg.length - 1][0] - last.t1 }); } }
+    const manual = r.legs.filter(l => !l.auto);
+    const before = JSON.stringify(r.legs.map(l => [l.autoKey, l.dep, l.arr, l.km, l.from?.name, l.to?.name]));
+    r.legs = [...manual, ...auto].sort((x, y) => (toMin(x.dep) ?? 9999) - (toMin(y.dep) ?? 9999));
+    if (JSON.stringify(r.legs.map(l => [l.autoKey, l.dep, l.arr, l.km, l.from?.name, l.to?.name])) !== before) { save(); if (S.tab === 'day') renderPanel(); drawRoute(false); summary(); }
+  } finally { autoBusy = false; }
+}
+function demoTrack() {   // 데모: 예시 동선(본사 → 무림피앤피 사택)의 GPS 점
+  const a = byKey('hq'), b = byKey('site:3'), out = []; let t = 10 * 3600;
+  for (let k = 0; k < 8; k++) { out.push([t, a.lat + k * 1e-5, a.lng, 10]); t += 120; }
+  for (let k = 1; k <= 40; k++) { const f = k / 40; out.push([t, +(a.lat + (b.lat - a.lat) * f).toFixed(6), +(a.lng + (b.lng - a.lng) * f + Math.sin(f * 9) * 0.01).toFixed(6), 8]); t += 60; }
+  for (let k = 0; k < 6; k++) { out.push([t, b.lat, b.lng + k * 1e-5, 10]); t += 120; }
+  return out;
+}
+/* 사용자 정보 — GPS 자동 기록 켜기/끄기 */
+function openMe() {
+  const on = gpsWanted(), run = gpsId != null;
+  dlg(`<div class="bh"><h3>👤 내 정보 — ${E(S.me.name)}</h3><button class="sm" data-close>✕</button></div><div class="bb">
+    <div class="info">${E(S.me.dept || '')} · ${E(S.owner ? '제작자' : S.me.role === 'admin' ? '관리자' : '사용자')}<br>${E(S.me.email || '')}</div>
+    <div class="sec">📡 휴대폰 GPS 자동 기록 (24시간)</div>
+    <div class="sw"><span class="t"><b>GPS로 점검 경로 자동 기록</b><small>${NATIVE ? '앱을 설치하고 처음 실행한 순간부터 화면이 꺼져도 24시간 기록합니다. 기록 중에는 알림 표시줄에 「위치 기록 중」이 보입니다.' : '이 브라우저가 열려 있는 동안 기록합니다. 화면이 꺼져도 기록하려면 안드로이드 앱을 설치하세요.'}</small></span>
+      <label class="tg"><input type="checkbox" id="meGps" ${on ? 'checked' : ''}><span></span></label></div>
+    <div class="tagline">상태: <b>${run ? '기록 중' : '정지'}</b>${gpsLast ? ` · 마지막 위치 ${hm(gpsLast.ts.getHours() * 60 + gpsLast.ts.getMinutes())} (오차 ${Math.round(gpsLast.acc)}m)` : ''} · 오늘 기록 점 ${TRK.date === today() ? TRK.pts.length : 0}개</div>
+    <div class="tagline">기록된 위치는 내 「일일 점검 경로」 기록과 같은 공개 규칙을 따릅니다(기본: 나만 보기). 머문 곳(5분 이상)을 사업장과 맞추고, 머문 곳 사이를 구간(실제 출발·도착 · 실제 km · 통행료)으로 자동으로 만듭니다.</div>
+    <div class="row" style="margin-top:12px"><button id="meAuto">↻ GPS로 오늘 구간 다시 만들기</button></div>
+    <div class="row" style="margin-top:10px"><a href="${APP.main}" target="_blank" rel="noopener"><button>🏠 통합관리 시스템</button></a><button class="red" id="bOut">로그아웃</button></div></div>`);
+  $('bOut').onclick = logout;
+  $('meGps').onchange = async e => { S.prefs.gps = e.target.checked; savePlaces();
+    if (e.target.checked) { await gpsStart(true); toast('GPS 자동 기록을 시작했습니다'); } else { await gpsStop(); toast('GPS 자동 기록을 정지했습니다 — 다시 켜기 전까지 기록하지 않습니다'); } openMe(); };
+  $('meAuto').onclick = async () => { closeDlg(); if (S.date !== today()) { S.date = today(); await loadDay(); } await loadTrack(today()); drawTrack(); await autoLegs(); toast('GPS 기록으로 오늘 구간을 만들었습니다'); };
+}
+
+window.DIR = { S, APP, autoLegs, openMe, calcAll, exportXls, openGuide, openShare, openOwner, openXls, setTab };
 boot();
 })();

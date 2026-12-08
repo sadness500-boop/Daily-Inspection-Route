@@ -1,5 +1,5 @@
 -- =====================================================================
---  Daily Inspection Route (일일 점검 경로) — 서버 SQL v1.0.0
+--  Daily Inspection Route (일일 점검 경로) — 서버 SQL v1.1.0
 --  Designed & Developed by Rat Rae Choi
 --
 --  ● 어디에 실행하나요?
@@ -192,6 +192,27 @@ revoke all on function public.dr_whoami(), public.dr_people(), public.dr_share_s
   public.dr_share_clear(uuid,uuid), public.dr_owners(), public.dr_share_list(uuid), public.dr_config_set(text,text) from public, anon;
 grant execute on function public.dr_whoami(), public.dr_people(), public.dr_share_set(uuid,uuid,boolean,boolean),
   public.dr_share_clear(uuid,uuid), public.dr_owners(), public.dr_share_list(uuid), public.dr_config_set(text,text) to authenticated;
+
+-- 7) 📡 GPS 자동 기록(v1.1.0) — 하루 위치 점 [초, 위도, 경도, 오차m]. 공개 규칙은 기록(dr_routes)과 같음 ------------
+create table if not exists public.dr_tracks (
+  owner       uuid not null default auth.uid() references auth.users(id) on delete cascade,
+  track_date  date not null,
+  pts         jsonb not null default '[]'::jsonb,
+  updated_at  timestamptz not null default now(),
+  primary key (owner, track_date)
+);
+alter table public.dr_tracks enable row level security;
+drop policy if exists dr_tracks_sel on public.dr_tracks;
+drop policy if exists dr_tracks_ins on public.dr_tracks;
+drop policy if exists dr_tracks_upd on public.dr_tracks;
+drop policy if exists dr_tracks_del on public.dr_tracks;
+create policy dr_tracks_sel on public.dr_tracks for select to authenticated using (
+  owner = auth.uid() or public._is_owner()
+  or exists (select 1 from public.dr_shares s where s.owner = dr_tracks.owner and s.viewer = auth.uid() and s.allowed));
+create policy dr_tracks_ins on public.dr_tracks for insert to authenticated with check (owner = auth.uid());
+create policy dr_tracks_upd on public.dr_tracks for update to authenticated using (owner = auth.uid()) with check (owner = auth.uid());
+create policy dr_tracks_del on public.dr_tracks for delete to authenticated using (owner = auth.uid() or public._is_owner());
+grant select, insert, update, delete on public.dr_tracks to authenticated;
 
 -- 확인
 select code, name, sort from public.program_registry where code in ('stac','stdr','ppopgi') order by sort;
