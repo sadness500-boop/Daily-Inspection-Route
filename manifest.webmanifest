@@ -1,0 +1,17 @@
+{
+  "name": "Daily Inspection Route · 일일 점검 경로",
+  "short_name": "일일 점검 경로",
+  "description": "에스텍 그룹 일일 점검 경로 — 카카오맵 구간별 실제 출발·도착 · 운행거리 · 통행료 · 차량일지",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0C2350",
+  "theme_color": "#0C2350",
+  "lang": "ko",
+  "icons": [
+    { "src": "icons/icon-192.png?v=1.0.0", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png?v=1.0.0", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-maskable-512.png?v=1.0.0", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "id": "/Daily-Inspection-Route/"
+}

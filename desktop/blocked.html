@@ -1,0 +1,13 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>사용 중지</title>
+<style>body{margin:0;height:100vh;display:flex;align-items:center;justify-content:center;background:#0d1b3e;color:#fff;font-family:"Malgun Gothic",sans-serif}
+.b{text-align:center;max-width:520px;padding:32px}h1{font-size:22px;margin:0 0 12px}p{color:#c9d2ea;line-height:1.7;white-space:pre-line}
+#m{margin-top:14px;padding:14px 18px;border-radius:10px;background:rgba(255,255,255,.08);color:#fff}
+button{margin-top:18px;padding:12px 28px;font-size:16px;border:0;border-radius:10px;background:#1B7A34;color:#fff;cursor:pointer}
+small{display:block;margin-top:28px;color:#7f8bb0}</style></head>
+<body><div class="b"><h1>⛔ PC 프로그램 사용이 중지되었습니다</h1>
+<p>제작자가 윈도우 PC 프로그램 사용을 잠시 멈췄습니다.
+웹 주소나 휴대폰 앱은 그대로 쓸 수 있습니다.</p>
+<p id="m" hidden></p>
+<button onclick="location.href='https://sadness500-boop.github.io/Daily-Inspection-Route/'">다시 확인</button>
+<small>Designed &amp; Developed by Rat Rae Choi</small></div>
+<script>var m=new URLSearchParams(location.search).get('m');if(m){var e=document.getElementById('m');e.textContent=m;e.hidden=false;}</script></body></html>

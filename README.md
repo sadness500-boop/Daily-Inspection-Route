@@ -1,0 +1,42 @@
+# Daily Inspection Route (일일 점검 경로)
+### 에스텍 그룹 · v1.0.0 · 통합관리 시스템 프로그램 코드 `stdr`
+
+하루 동안 사업장을 돌며 점검한 경로를 **카카오맵** 위에 기록하고, 구간마다 **실제 출발·도착 시각 · 운행거리(km) · 통행료(고속도로·유료도로)** 를 보여 주며, 「일일동향보고」의 **■ 차량일지** 양식 그대로 엑셀을 만드는 프로그램입니다.
+
+- 웹: https://sadness500-boop.github.io/Daily-Inspection-Route/
+- 미리보기(데모, 서버 연결 없음): 위 주소 끝에 `?demo=1` (일반 사용자 화면은 `?demo=1&as=user`)
+- 파일 하나로 여는 배포본: `releases/Daily-Inspection-Route_v1.0.0.html`
+- PC 프로그램: 릴리스 `pc-latest` → `Daily-Inspection-Route-PC-Setup.exe`
+- 안드로이드 앱: 릴리스 `app-latest` → `stdr-latest.apk`
+- 사용자 매뉴얼: `manuals/Daily-Inspection-Route_사용자매뉴얼.pdf` (Word 원본 같은 폴더)
+
+### 기능
+- **카카오맵 주화면** — 에스텍 그룹 사업장 151곳 · 본사 · 지사 4곳(사업장 현황 지도 기준) 표시, 카카오 장소 검색
+- **하루 경로** — 1구간 지점 A→B, 2구간 C→D, 3구간 E→F … 구간별 실제 출발·도착(「지금」 단추), km, 통행료, 예상·실제 소요
+- **이동수단** — 처음에 도보 / 대중교통 / 자차(자전거·오토바이·자동차·경차·승합차·대형버스) 지정, 구간별 따로 지정 가능
+- **두 지점 조회** — 불특정 지점 1·2의 km · 통행료 · 예상 도착, 바로 구간으로 추가
+- **차량일지 엑셀** — 업로드 양식 「일일 점검 경로 data」의 ■ 차량일지 형식으로 만들기(날짜별 시트 · 월간 합계) · 기존 엑셀 불러오기
+- **경로 재생** — 실제 시각대로 도로를 따라 이동(내비 주행 기록 재생)
+- **기록 비공개** — 기본은 기록한 본인만 보기(제작자 제외). 본인이 특정인에게 허용/해제, 제작자는 누구의 기록이든 허용·제한·🔒 잠금
+- **통합 로그인** — 통합관리 시스템과 같은 Supabase 서버 · 같은 아이디
+
+### 서버 (한 번만)
+1. Supabase → SQL Editor → `server/supabase_stdr.sql` 전체 Run (표 · 보안 규칙 · 함수 · 프로그램 등록부 sort 115)
+2. Edge Function `dr-route` 배포(`supabase/functions/dr-route/index.ts`) + 비밀값 `KAKAO_REST_KEY` = 카카오 REST API 키
+3. 카카오 개발자 → 플랫폼 Web 사이트 도메인 `https://sadness500-boop.github.io` · 카카오맵 사용 ON → JavaScript 키를 프로그램 「🛠 제작자 관리 › 카카오맵·서버」에 저장
+
+> 카카오 REST 키 · secret/service_role 키는 저장소에 절대 넣지 않습니다. `auth-config.json` 에는 공개해도 되는 publishable 키만 있습니다.
+
+### 폴더
+```
+source/        원본(index.html · app.js · sites.js · vendor) — python3 source/build.py 로 index.html 생성
+index.html     빌드 결과(한 파일)
+server/        서버 SQL
+supabase/      Edge Function(카카오 경로 대리 호출)
+desktop/       윈도우 PC 프로그램(Electron)
+icons/ assets/ 앱 아이콘(업로드 사진 1) · 메인화면 히어로(업로드 사진 2)
+releases/      버전별 배포본(HTML · APK)
+manuals/       사용자 매뉴얼(Word · PDF)
+```
+
+Designed & Developed by Rat Rae Choi

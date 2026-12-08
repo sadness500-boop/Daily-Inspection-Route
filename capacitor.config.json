@@ -1,0 +1,12 @@
+{
+  "appId": "kr.stecbest.inspectionroute",
+  "appName": "일일 점검 경로",
+  "webDir": "www",
+  "server": {
+    "androidScheme": "https",
+    "hostname": "sadness500-boop.github.io"
+  },
+  "android": {
+    "allowMixedContent": false
+  }
+}

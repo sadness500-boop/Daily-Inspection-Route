@@ -1,0 +1,37 @@
+{
+  "name": "daily-inspection-route-pc",
+  "productName": "Daily Inspection Route",
+  "version": "1.2.1",
+  "private": true,
+  "description": "일일 점검 경로(Daily Inspection Route) — 윈도우 PC 프로그램. Designed & Developed by Rat Rae Choi",
+  "author": "Rat Rae Choi",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --win nsis --x64 --publish never"
+  },
+  "devDependencies": {
+    "electron": "33.2.1",
+    "electron-builder": "25.1.8"
+  },
+  "build": {
+    "appId": "kr.stecbest.inspectionroute.pc",
+    "productName": "Daily Inspection Route",
+    "copyright": "Designed & Developed by Rat Rae Choi",
+    "directories": { "output": "dist", "buildResources": "build" },
+    "files": ["main.js", "offline.html", "blocked.html", "build/icon.png"],
+    "win": { "target": [{ "target": "nsis", "arch": ["x64"] }], "icon": "build/icon.png" },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "일일 점검 경로",
+      "uninstallDisplayName": "일일 점검 경로(Daily Inspection Route)",
+      "artifactName": "Daily-Inspection-Route-PC-Setup_v${version}.${ext}",
+      "language": "1042",
+      "installerLanguages": ["ko_KR"]
+    }
+  }
+}

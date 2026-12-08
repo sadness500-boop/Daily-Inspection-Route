@@ -1,0 +1,20 @@
+{
+  "name": "daily-inspection-route",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Daily Inspection Route(일일 점검 경로) — 안드로이드 앱 포장(Capacitor). Designed & Developed by Rat Rae Choi",
+  "scripts": {
+    "www": "rm -rf www && mkdir -p www && cp index.html manifest.webmanifest auth-config.json version.json www/ && cp -r icons www/"
+  },
+  "dependencies": {
+    "@capacitor/android": "6.2.0",
+    "@capacitor/browser": "6.0.5",
+    "@capacitor/core": "6.2.0",
+    "@capacitor/filesystem": "6.0.3",
+    "@capacitor/share": "6.0.3"
+  },
+  "devDependencies": {
+    "@capacitor/assets": "3.0.5",
+    "@capacitor/cli": "6.2.0"
+  }
+}

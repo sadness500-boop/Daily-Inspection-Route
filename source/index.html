@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Daily Inspection Route (일일 점검 경로)</title>
+<meta name="description" content="Daily Inspection Route(일일 점검 경로) — 에스텍 그룹 사업장 점검 경로를 카카오맵에서 구간별 실제 출발·도착 시각, 운행거리(km), 통행료로 관리하고 차량일지 엑셀을 만드는 프로그램. Designed & Developed by Rat Rae Choi">
+<meta name="theme-color" content="#0C2350">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/favicon-48.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable.min.css" rel="stylesheet">
+<style>
+/* Daily Inspection Route — 에스텍 프로그램 공통 서식(남색 #0C2350 · 에스텍 초록 · 유리 상단 바) · Designed & Developed by Rat Rae Choi */
+:root{--navy:#0C2350;--navy2:#13306b;--green:#1f9d4c;--green2:#2BB55B;--red:#d92d3a;--amber:#e8750a;--bg:#f3f5f9;--card:#fff;--ink:#14213d;--mut:#5f6b7d;--line:#dde3ec;--chip:#eef2f8;--shadow:0 8px 28px rgba(12,35,80,.16)}
+[data-theme=dark]{--bg:#0b1224;--card:#121b31;--ink:#e8edf6;--mut:#9aa6ba;--line:#243150;--chip:#1a2542;--shadow:0 8px 28px rgba(0,0,0,.45)}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{font:15px/1.5 "Pretendard Variable",Pretendard,"Noto Sans KR",system-ui,sans-serif;background:var(--bg);color:var(--ink);overflow:hidden}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:1px solid var(--line);background:var(--card);border-radius:9px;min-height:36px;padding:0 12px;font-weight:600;white-space:nowrap}
+button:hover{border-color:var(--navy2)}
+button.pri{background:var(--navy);border-color:var(--navy);color:#fff}
+button.grn{background:var(--green);border-color:var(--green);color:#fff}
+button.red{background:var(--red);border-color:var(--red);color:#fff}
+button.sm{min-height:30px;padding:0 9px;font-size:13px}
+button:disabled{opacity:.45;cursor:default}
+input,select,textarea{border:1px solid var(--line);background:var(--card);border-radius:8px;min-height:36px;padding:5px 9px;width:100%;font-size:15px}
+textarea{min-height:64px;resize:vertical}
+:focus-visible{outline:3px solid var(--green2);outline-offset:2px}
+.hidden{display:none!important}
+.num{font-variant-numeric:tabular-nums}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<!-- ============ 상단 바 ============ -->
+<style>
+.top{position:fixed;top:0;left:0;right:0;z-index:1200;display:flex;align-items:center;gap:8px;padding:8px 12px calc(8px) max(12px,env(safe-area-inset-left));padding-top:max(8px,env(safe-area-inset-top));background:rgba(12,35,80,.92);backdrop-filter:blur(10px);color:#fff;box-shadow:0 2px 12px rgba(0,0,0,.25)}
+.top .brand{display:flex;align-items:center;gap:9px;cursor:pointer;min-width:0;flex:0 1 auto;overflow:hidden}.top h1{overflow:hidden;text-overflow:ellipsis}
+.top .appicon{width:40px;height:40px;border-radius:10px;box-shadow:0 1px 4px rgba(0,0,0,.4)}
+.top h1{margin:0;font-size:16px;line-height:1.15;font-weight:800}
+.top h1 small{display:block;font-size:12px;font-weight:600;color:#9fd8b2}
+.top .sp{flex:1}
+.top button{background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.25);color:#fff}
+.top button:hover{background:rgba(255,255,255,.2)}
+.top .who{display:flex;align-items:center;gap:6px;font-size:13px;padding:0 10px;border-radius:9px;min-height:36px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.25);cursor:pointer}
+.top .who b{font-size:14px}
+.top .tag{white-space:nowrap;font-size:11px;padding:1px 7px;border-radius:9px;background:var(--green);color:#fff}
+.viewbar{position:fixed;top:56px;left:50%;transform:translateX(-50%);z-index:1150;background:var(--amber);color:#fff;padding:6px 14px;border-radius:0 0 12px 12px;font-size:13px;font-weight:700;box-shadow:var(--shadow);display:flex;gap:10px;align-items:center}
+.viewbar button{min-height:26px;font-size:12px;background:#fff;color:var(--ink);border:0}
+@media(max-width:900px){.top .lbl{display:none}.top h1 small{display:none}}
+@media(max-width:600px){.top{gap:5px;padding-left:8px;padding-right:8px}.top h1{font-size:13px;white-space:nowrap}.top .sp{display:none}.top .brand{flex:1 1 auto}.top .appicon{width:34px;height:34px}.top button{padding:0 8px}.top .who b{display:none}#bTheme{display:none}}
+</style>
+<header class="top" id="top">
+  <div class="brand" id="brand" title="처음 화면"><img class="appicon" id="appIcon" alt=""><h1>Daily Inspection Route<small>일일 점검 경로 · 에스텍 그룹</small></h1></div>
+  <span class="sp"></span>
+  <button id="bGuide" title="사용자 매뉴얼">📘<span class="lbl"> 매뉴얼</span></button>
+  <button id="bXls" title="차량일지 엑셀">📊<span class="lbl"> 엑셀</span></button>
+  <button id="bShare" title="공개 설정">🔒<span class="lbl"> 공개 설정</span></button>
+  <button id="bOwner" class="hidden" title="제작자 관리">🛠<span class="lbl"> 제작자 관리</span></button>
+  <button id="bTheme" title="주간/야간">🌓</button>
+  <div class="who" id="who"><b id="whoName">-</b><span class="tag" id="whoRole">사용자</span></div>
+</header>
+<div class="viewbar hidden" id="viewbar"><span id="viewTxt"></span><button id="bViewMine">내 기록으로</button></div>
+
+<!-- ============ 지도(주화면) ============ -->
+<style>
+#map{position:fixed;inset:0;top:0;background:#dfe6ee}
+.mapnote{position:fixed;right:12px;top:66px;left:auto;z-index:900;max-width:360px;background:var(--card);border-left:4px solid var(--amber);padding:9px 12px;border-radius:8px;font-size:13px;box-shadow:var(--shadow)}
+.mapnote b{color:var(--amber)}
+.mtools{position:fixed;right:12px;top:66px;z-index:850;display:flex;flex-direction:column;gap:6px}
+.mtools button{box-shadow:var(--shadow);min-width:44px;min-height:40px}
+.mtools button.on{background:var(--navy);color:#fff}
+.dot{width:14px;height:14px;border-radius:50%;border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.5);cursor:pointer}
+.dot.hq{width:22px;height:22px;background:var(--red);display:grid;place-items:center;color:#fff;font:800 11px Pretendard}
+.dot.br{width:18px;height:18px;background:var(--navy);color:#fff;display:grid;place-items:center;font:800 10px Pretendard}
+.dot.pl{background:#7a2e8e}
+.ptag{background:#fff;color:#14213d;border:2px solid var(--navy);border-radius:13px;padding:1px 9px;font:700 12px Pretendard;white-space:nowrap;box-shadow:0 2px 6px rgba(0,0,0,.3)}
+.ptag.s{background:var(--green);border-color:#fff;color:#fff}.ptag.e{background:var(--red);border-color:#fff;color:#fff}
+.ptag.leg{background:var(--navy);color:#fff;border-color:#fff}
+.lf{transform:translate(-50%,-50%)}
+.veh{width:34px;height:34px}.veh svg{transition:transform .15s linear}
+.minfo{background:var(--card);color:var(--ink);border-radius:10px;padding:10px 12px;box-shadow:var(--shadow);min-width:220px;max-width:290px;font-size:13px;position:relative}
+.minfo b{font-size:14px}.minfo .x{position:absolute;right:6px;top:4px;border:0;min-height:24px;padding:0 6px;background:none}
+.minfo .btns{display:flex;gap:5px;flex-wrap:wrap;margin-top:7px}
+</style>
+<div id="map"></div>
+<div class="mapnote hidden" id="mapNote"></div>
+<div class="mtools" id="mtools">
+  <button id="tSites" class="on" title="사업장 표시">🏢</button>
+  <button id="tFit" title="전체 경로 보기">⤢</button>
+  <button id="tGps" title="내 위치">📍</button>
+</div>
+
+<!-- ============ 왼쪽 패널 ============ -->
+<style>
+.panel{position:fixed;left:12px;top:66px;bottom:84px;width:410px;z-index:1000;background:var(--card);border-radius:14px;box-shadow:var(--shadow);display:flex;flex-direction:column;overflow:hidden;transition:transform .25s}
+.panel.fold{transform:translateX(calc(-100% - 14px))}
+.fold-btn{position:fixed;left:12px;top:66px;z-index:1001;display:none}
+.panel.fold~.fold-btn{display:block}
+.hero{position:relative;flex:none;height:150px;background:#000 center/cover no-repeat}
+.hero::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(12,35,80,0) 40%,rgba(12,35,80,.88))}
+.hero .ht{position:absolute;left:14px;right:14px;bottom:9px;z-index:1;color:#fff}
+.hero .ht b{display:block;font-size:17px;line-height:1.2}.hero .ht span{font-size:12px;color:#cde9d6}
+.hero .hx{position:absolute;right:8px;top:8px;z-index:2;min-height:28px;background:rgba(0,0,0,.45);color:#fff;border:0;font-size:12px}
+.panel.nohero .hero{height:30px;background:var(--navy)!important}.panel.nohero .hero .ht,.panel.nohero .hero::after{display:none}
+.tabs{display:flex;flex:none;border-bottom:1px solid var(--line);background:var(--card)}
+.tabs button{flex:1;border:0;border-radius:0;border-bottom:3px solid transparent;min-height:42px;font-size:13.5px;background:none}
+.tabs .foldt{display:none}@media(max-width:700px){.tabs .foldt{display:block}}
+.tabs button.on{border-bottom-color:var(--green);color:var(--navy);font-weight:800}
+[data-theme=dark] .tabs .foldt{display:none}@media(max-width:700px){.tabs .foldt{display:block}}
+.tabs button.on{color:#9fd8b2}
+.pbody{flex:1;overflow-y:auto;padding:12px}
+.row{display:flex;gap:8px;align-items:center}
+.row>*{flex:1}
+.lab{font-size:12px;color:var(--mut);margin:8px 0 3px;font-weight:600}
+.sec{font-weight:800;font-size:14px;margin:12px 0 6px;color:var(--navy);display:flex;align-items:center;gap:6px}
+[data-theme=dark] .sec{color:#9fd8b2}
+.modes{display:flex;flex-wrap:wrap;gap:5px}
+.modes button{min-height:32px;padding:0 10px;font-size:13px;border-radius:16px}
+.modes button.on{background:var(--navy);color:#fff;border-color:var(--navy)}
+.modes.sub button.on{background:var(--green);border-color:var(--green)}
+.leg{border:1px solid var(--line);border-radius:12px;margin:10px 0;overflow:hidden;background:var(--card)}
+.leg.cur{border-color:var(--green);box-shadow:0 0 0 2px rgba(31,157,76,.25)}
+.leg .lh{display:flex;align-items:center;gap:7px;padding:8px 10px;background:var(--chip);font-weight:800;font-size:14px}
+.leg .lh .no{background:var(--navy);color:#fff;border-radius:7px;padding:1px 8px;font-size:12.5px}
+.leg .lh .sp{flex:1}
+.leg .lb{padding:8px 10px}
+.pt{display:flex;align-items:center;gap:6px;border:1px dashed var(--line);border-radius:9px;padding:6px 8px;cursor:pointer;min-height:40px}
+.pt:hover{border-color:var(--navy2)}
+.pt .ab{flex:none;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;color:#fff;font:800 12px Pretendard}
+.pt .ab.a{background:var(--green)}.pt .ab.b{background:var(--red)}
+.pt .nm{flex:1;font-weight:700}.pt .nm small{display:block;font-weight:400;color:var(--mut);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pt.empty .nm{color:var(--mut);font-weight:500}
+.tm{display:grid;grid-template-columns:1fr auto;gap:4px}
+.tm input{font-variant-numeric:tabular-nums}
+.res{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;margin-top:8px}
+.res div{background:var(--chip);border-radius:8px;padding:5px 6px;text-align:center}
+.res b{display:block;font-size:15px}.res span{font-size:11px;color:var(--mut)}
+.res .toll b{color:var(--amber)}
+.tagline{font-size:11.5px;color:var(--mut);margin-top:5px}
+.tagline em{font-style:normal;color:var(--amber);font-weight:700}
+.list{list-style:none;margin:0;padding:0}
+.list li{display:flex;gap:8px;align-items:center;padding:8px 4px;border-bottom:1px solid var(--line);cursor:pointer}
+.list li:hover{background:var(--chip)}
+.list .bdg{flex:none;font-size:11px;padding:1px 7px;border-radius:9px;color:#fff;background:var(--navy)}
+.list .t{flex:1}.list .t small{display:block;color:var(--mut);font-size:12px}
+.empty{color:var(--mut);padding:18px 6px;text-align:center}
+.info{background:var(--chip);border-radius:9px;padding:9px 10px;font-size:13px;color:var(--mut)}
+.info b{color:var(--ink)}
+@media(max-width:700px){.panel{left:0;right:0;width:auto;top:auto;bottom:74px;height:56vh;border-radius:16px 16px 0 0}.panel.fold{transform:translateY(calc(100% + 80px))}.fold-btn{top:auto;bottom:84px}.hero{height:110px}.mtools{top:66px}}
+</style>
+<aside class="panel" id="panel">
+  <div class="hero" id="hero"><button class="hx" id="bHeroX">접기 ▴</button><div class="ht"><b>S-Tec Daily Inspection Route</b><span>사업장 점검 경로 · 구간별 실제 출발·도착 · 운행거리 · 통행료 · 차량일지</span></div></div>
+  <div class="tabs" id="tabs">
+    <button data-t="day" class="on">🗓 오늘 경로</button>
+    <button data-t="two">↔ 두 지점</button>
+    <button data-t="site">🏢 사업장</button>
+    <button data-t="view">👀 기록 보기</button>
+    <button data-t="fold" class="foldt" title="패널 접기" style="flex:none;width:44px">▾</button>
+  </div>
+  <div class="pbody" id="pbody"></div>
+</aside>
+<button class="fold-btn pri" id="bUnfold">☰ 경로 패널</button>
+
+<!-- ============ 아래 요약·재생 막대 ============ -->
+<style>
+.bar{position:fixed;left:12px;right:12px;bottom:12px;z-index:1000;background:var(--card);border-radius:14px;box-shadow:var(--shadow);display:flex;align-items:center;gap:12px;padding:8px 12px;padding-bottom:max(8px,env(safe-area-inset-bottom))}
+.bar .st{display:flex;gap:14px;flex:none}
+.bar .st div{line-height:1.1}.bar .st b{font-size:18px;display:block}.bar .st span{font-size:11px;color:var(--mut)}
+.bar .st .toll b{color:var(--amber)}
+.bar .rp{flex:1;display:flex;align-items:center;gap:8px}
+.bar .rp input[type=range]{padding:0;border:0;accent-color:var(--green);min-height:0}
+.bar .clock{font-size:20px;font-weight:800;width:86px;text-align:right}
+.bar select{width:auto;min-height:32px;padding:2px 6px}
+@media(max-width:700px){.mapnote{left:12px;font-size:12px;padding:6px 9px}.bar .clock{font-size:16px;width:56px}}
+@media(max-width:900px){.bar{flex-wrap:wrap;gap:6px 10px}.bar .st{gap:10px}.bar .st b{font-size:15px}.bar .rp{flex-basis:100%}}
+</style>
+<div class="bar" id="bar">
+  <div class="st">
+    <div><b class="num" id="sLegs">0</b><span>구간</span></div>
+    <div><b class="num" id="sKm">0</b><span>운행거리 km</span></div>
+    <div class="toll"><b class="num" id="sToll">0</b><span>통행료 원</span></div>
+    <div><b class="num" id="sTime">-</b><span>운행시간</span></div>
+  </div>
+  <div class="rp">
+    <button class="pri" id="bPlay" title="경로 재생">▶</button>
+    <input type="range" id="slider" min="0" max="1440" value="0" aria-label="재생 시각">
+    <span class="clock num" id="clock">--:--</span>
+    <select id="speed" aria-label="재생 배속"><option value="30">30배</option><option value="60" selected>60배</option><option value="180">180배</option><option value="600">600배</option></select>
+  </div>
+</div>
+
+<!-- ============ 창(대화상자) ============ -->
+<style>
+.dlg{position:fixed;inset:0;z-index:3000;background:rgba(6,14,32,.55);display:grid;place-items:center;padding:14px}
+.dlg>.box{background:var(--card);border-radius:14px;width:min(640px,100%);max-height:92vh;overflow:auto;box-shadow:var(--shadow);border-top:6px solid var(--navy)}
+.dlg>.box.wide{width:min(960px,100%)}
+.dlg .bh{display:flex;align-items:center;gap:8px;padding:12px 16px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--card);z-index:1}
+.dlg .bh h3{margin:0;font-size:17px;flex:1}
+.dlg .bb{padding:14px 16px}
+.dlg .bf{display:flex;gap:8px;justify-content:flex-end;padding:12px 16px;border-top:1px solid var(--line);flex-wrap:wrap}
+.sw{display:flex;align-items:center;gap:8px;padding:8px 4px;border-bottom:1px solid var(--line)}
+.sw .t{flex:1}.sw .t small{display:block;color:var(--mut);font-size:12px}
+.tg{position:relative;display:inline-block;vertical-align:middle;width:46px;height:26px;flex:none}
+.tg input{opacity:0;width:0;height:0;position:absolute}
+.tg span{position:absolute;inset:0;border-radius:13px;background:#c5cdd9;transition:.2s;cursor:pointer}
+.tg span::after{content:"";position:absolute;left:3px;top:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:.2s}
+.tg input:checked+span{background:var(--green)}.tg input:checked+span::after{left:23px}
+.tg input:disabled+span{opacity:.5;cursor:not-allowed}
+.lock{font-size:12px;color:var(--amber);font-weight:700}
+.toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);z-index:4000;background:#14213d;color:#fff;padding:10px 16px;border-radius:10px;box-shadow:var(--shadow);font-size:14px;max-width:90vw}
+table.t{width:100%;border-collapse:collapse;font-size:13px}
+table.t th,table.t td{border:1px solid var(--line);padding:5px 6px;text-align:center}
+table.t th{background:var(--chip)}
+.guide h4{margin:16px 0 6px;color:var(--navy)}
+[data-theme=dark] .guide h4{color:#9fd8b2}
+.guide ol,.guide ul{padding-left:20px;margin:4px 0}
+.guide li{margin:3px 0}
+.sign{text-align:center;font-size:12px;color:var(--mut);padding:10px 0 4px}
+</style>
+<div class="dlg hidden" id="dlg"><div class="box" id="dlgBox"></div></div>
+
+<!-- ============ 로그인 ============ -->
+<style>
+.gate{position:fixed;inset:0;z-index:5000;display:grid;place-items:center;padding:16px;background:#06102a center/cover no-repeat}
+.gate::before{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(6,16,42,.25),rgba(6,16,42,.85))}
+.gate .gbox{position:relative;width:min(420px,100%);background:rgba(255,255,255,.97);color:#14213d;border-radius:16px;padding:22px;box-shadow:0 20px 60px rgba(0,0,0,.5)}
+.gate .gb{display:flex;gap:12px;align-items:center;margin-bottom:14px}
+.gate .gb img{width:64px;height:64px;border-radius:14px}
+.gate .gb b{font-size:19px;display:block;line-height:1.2}.gate .gb small{color:#5f6b7d}
+.gate label{display:block;font-size:13px;color:#5f6b7d;margin:8px 0 3px}
+.gate input{background:#fff;color:#14213d}
+.gate .msg{margin-top:10px;font-size:13px;padding:8px 10px;border-radius:8px;background:#fff3e6;color:#8a4a00}
+.gate .msg.hidden{display:none}
+.gate .links{display:flex;justify-content:space-between;margin-top:12px;font-size:13px}
+.gate a{color:#13306b}
+</style>
+<div class="gate hidden" id="gate"><div class="gbox" id="gbox"></div></div>
+
+<script>/*SUPABASE*/</script>
+<script>/*EXCELJS*/</script>
+<script>/*SITES*/</script>
+<script>/*ASSETS*/</script>
+<script>/*APP*/</script>
+</body>
+</html>
