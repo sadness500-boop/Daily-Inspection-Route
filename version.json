@@ -1,8 +1,8 @@
 {
-  "version": "1.1.1",
+  "version": "1.2.0",
   "date": "2026-12-09",
-  "note": "메인 화면 프로그램 이름 옆 버전 표시 · 카카오맵에 내 위치 실시간 표시(📍 따라가기)",
-  "html": "releases/Daily-Inspection-Route_v1.1.1.html",
-  "apk": "releases/Daily-Inspection-Route_v1.1.1.apk",
+  "note": "공개 규칙 변경 — 제작자가 정한 허용·제한은 사용자에게 보이지 않음 · 제작자 기록은 제작자만 · 제작자는 상단에서 사용자만 고르면 기록 보기",
+  "html": "releases/Daily-Inspection-Route_v1.2.0.html",
+  "apk": "releases/Daily-Inspection-Route_v1.2.0.apk",
   "pc_min": "1.0.0"
 }

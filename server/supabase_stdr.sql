@@ -1,5 +1,5 @@
 -- =====================================================================
---  Daily Inspection Route (일일 점검 경로) — 서버 SQL v1.1.0
+--  Daily Inspection Route (일일 점검 경로) — 서버 SQL v1.2.0
 --  Designed & Developed by Rat Rae Choi
 --
 --  ● 어디에 실행하나요?
@@ -8,7 +8,9 @@
 --  ● 무엇을 하나요?
 --    1) 프로그램 등록부에 「일일 점검 경로(stdr)」 등록 — 통합관리 시스템 메인화면 「오늘의 뽑기판」 바로 앞(sort 115)
 --    2) 일일 점검 경로 기록 표(dr_routes) — 기본값: 기록한 본인만 볼 수 있음(행 단위 보안 RLS)
---    3) 공개 설정 표(dr_shares) — 본인이 특정인에게 보기 허용/해제, 제작자는 누구의 기록이든 허용·제한·잠금
+--    3) 공개 설정 — dr_shares: 사용자 본인이 정한 공개(본인만 봄)
+--                   dr_admin_shares: 제작자가 정한 허용·제한(제작자만 봄 — 기록 주인은 알 수 없음, v1.2.0)
+--       제작자 계정의 기록은 공개 설정 없이 제작자 본인만 봄 · 제작자는 모든 사용자의 기록을 봄
 --    4) 내 장소(dr_places) · 프로그램 설정(dr_config: 카카오맵 JavaScript 키 — 제작자만 저장)
 --  ● 기존 표·자료는 지우지 않습니다.
 -- =====================================================================
@@ -213,6 +215,155 @@ create policy dr_tracks_ins on public.dr_tracks for insert to authenticated with
 create policy dr_tracks_upd on public.dr_tracks for update to authenticated using (owner = auth.uid()) with check (owner = auth.uid());
 create policy dr_tracks_del on public.dr_tracks for delete to authenticated using (owner = auth.uid() or public._is_owner());
 grant select, insert, update, delete on public.dr_tracks to authenticated;
+
+
+-- 8) v1.2.0 공개 규칙 변경 -------------------------------------------------------------
+--   · 제작자가 정한 허용·제한은 dr_admin_shares 에만 저장 → 기록 주인(사용자)은 볼 수 없고 알 수 없음
+--   · 제작자 설정이 있으면 그것이 우선, 없으면 사용자 본인 설정(dr_shares)을 따름
+--   · 제작자 계정의 기록·GPS는 제작자 본인만 봄(공개 설정 없음)
+--   · 제작자는 모든 사용자의 기록을 봄
+create or replace function public._uid_owner(p uuid) returns boolean
+language sql stable security definer set search_path = public as $$
+  select exists (select 1 from public.profiles where id = p and role = 'owner' and status = 'active');
+$$;
+
+create table if not exists public.dr_admin_shares (
+  owner       uuid not null references auth.users(id) on delete cascade,   -- 기록 주인
+  viewer      uuid not null references auth.users(id) on delete cascade,   -- 보는 사람
+  allowed     boolean not null,                   -- true = 허용 / false = 제한(사용자 설정보다 우선)
+  set_by      uuid,
+  updated_at  timestamptz not null default now(),
+  primary key (owner, viewer),
+  check (owner <> viewer)
+);
+alter table public.dr_admin_shares enable row level security;
+drop policy if exists dr_admin_shares_sel on public.dr_admin_shares;
+create policy dr_admin_shares_sel on public.dr_admin_shares for select to authenticated using (public._is_owner());
+grant select on public.dr_admin_shares to authenticated;
+
+-- 예전에 제작자가 dr_shares 에 넣은 설정을 제작자 전용 표로 옮김(한 번만 일어남)
+insert into public.dr_admin_shares (owner, viewer, allowed, set_by, updated_at)
+  select s.owner, s.viewer, s.allowed, s.set_by, s.updated_at from public.dr_shares s
+  where s.set_by is not null and s.set_by <> s.owner
+on conflict (owner, viewer) do nothing;
+delete from public.dr_shares s where s.set_by is not null and s.set_by <> s.owner;
+update public.dr_shares set locked = false where locked;
+-- 제작자 계정 기록의 공개 설정은 없앰
+delete from public.dr_shares s where public._uid_owner(s.owner);
+delete from public.dr_admin_shares s where public._uid_owner(s.owner);
+
+-- 이 기록(주인 p_owner)을 지금 로그인한 사람이 볼 수 있는가
+create or replace function public.dr_can_view(p_owner uuid) returns boolean
+language sql stable security definer set search_path = public as $$
+  select case
+    when auth.uid() is null then false
+    when p_owner = auth.uid() then true
+    when public._uid_owner(p_owner) then false
+    when public._is_owner() then true
+    else coalesce((select a.allowed from public.dr_admin_shares a where a.owner = p_owner and a.viewer = auth.uid()),
+                  (select s.allowed from public.dr_shares s where s.owner = p_owner and s.viewer = auth.uid()), false)
+  end;
+$$;
+
+drop policy if exists dr_routes_sel on public.dr_routes;
+create policy dr_routes_sel on public.dr_routes for select to authenticated using (public.dr_can_view(owner));
+drop policy if exists dr_tracks_sel on public.dr_tracks;
+create policy dr_tracks_sel on public.dr_tracks for select to authenticated using (public.dr_can_view(owner));
+-- 사용자 공개 설정 표는 그 기록 주인만 읽음
+drop policy if exists dr_shares_sel on public.dr_shares;
+create policy dr_shares_sel on public.dr_shares for select to authenticated using (owner = auth.uid());
+
+-- 공개 대상 사람 목록(제작자 계정은 나오지 않음)
+create or replace function public.dr_people() returns json
+language sql stable security definer set search_path = public as $$
+  select coalesce(json_agg(json_build_object('id', p.id, 'name', p.name, 'dept', p.dept, 'role', p.role,
+           'mail', regexp_replace(coalesce(p.email,''), '^(.{2}).*(@.*)$', '\1***\2')) order by p.name), '[]'::json)
+  from public.profiles p where p.status = 'active' and p.id <> auth.uid() and coalesce(p.role,'') <> 'owner';
+$$;
+
+-- 사용자: 내 기록 공개(본인 설정만). 제작자가 다른 사람 기록에 쓰면 제작자 전용 설정으로 저장(예전 화면 호환)
+create or replace function public.dr_share_set(p_owner uuid, p_viewer uuid, p_allowed boolean, p_locked boolean default null)
+returns json language plpgsql security definer set search_path = public as $$
+begin
+  if auth.uid() is null then raise exception 'no_session'; end if;
+  if p_owner = p_viewer then raise exception 'same_person'; end if;
+  if p_owner <> auth.uid() then
+    if public._is_owner() then return public.dr_admin_set(p_owner, p_viewer, p_allowed); end if;
+    raise exception 'not_allowed';
+  end if;
+  if public._is_owner() then raise exception 'owner_private'; end if;
+  insert into public.dr_shares (owner, viewer, allowed, locked, set_by, updated_at)
+  values (p_owner, p_viewer, p_allowed, false, auth.uid(), now())
+  on conflict (owner, viewer) do update set allowed = excluded.allowed, locked = false, set_by = auth.uid(), updated_at = now();
+  return json_build_object('ok', true);
+end $$;
+
+create or replace function public.dr_share_clear(p_owner uuid, p_viewer uuid) returns json
+language plpgsql security definer set search_path = public as $$
+begin
+  if p_owner <> auth.uid() then
+    if public._is_owner() then return public.dr_admin_clear(p_owner, p_viewer); end if;
+    raise exception 'not_allowed';
+  end if;
+  delete from public.dr_shares where owner = p_owner and viewer = p_viewer;
+  return json_build_object('ok', true);
+end $$;
+
+-- 사용자 본인 공개 설정 현황(본인만)
+create or replace function public.dr_share_list(p_owner uuid) returns json
+language sql stable security definer set search_path = public as $$
+  select coalesce(json_agg(json_build_object('viewer', s.viewer, 'name', p.name, 'dept', p.dept,
+           'allowed', s.allowed, 'locked', false, 'updated_at', s.updated_at) order by p.name), '[]'::json)
+  from public.dr_shares s join public.profiles p on p.id = s.viewer
+  where s.owner = p_owner and p_owner = auth.uid();
+$$;
+
+-- 제작자: 허용·제한(제작자 전용 — 기록 주인에게 보이지 않음)
+create or replace function public.dr_admin_set(p_owner uuid, p_viewer uuid, p_allowed boolean) returns json
+language plpgsql security definer set search_path = public as $$
+begin
+  if not public._is_owner() then raise exception 'owner_only'; end if;
+  if p_owner = p_viewer then raise exception 'same_person'; end if;
+  if public._uid_owner(p_owner) then raise exception 'owner_private'; end if;
+  insert into public.dr_admin_shares (owner, viewer, allowed, set_by, updated_at) values (p_owner, p_viewer, p_allowed, auth.uid(), now())
+  on conflict (owner, viewer) do update set allowed = excluded.allowed, set_by = auth.uid(), updated_at = now();
+  return json_build_object('ok', true);
+end $$;
+create or replace function public.dr_admin_clear(p_owner uuid, p_viewer uuid) returns json
+language plpgsql security definer set search_path = public as $$
+begin
+  if not public._is_owner() then raise exception 'owner_only'; end if;
+  delete from public.dr_admin_shares where owner = p_owner and viewer = p_viewer;
+  return json_build_object('ok', true);
+end $$;
+-- 제작자: 기록 주인 한 명에 대해 보는 사람마다 [사용자 설정, 제작자 설정]
+create or replace function public.dr_admin_list(p_owner uuid) returns json
+language sql stable security definer set search_path = public as $$
+  select case when not public._is_owner() then '[]'::json else coalesce(json_agg(json_build_object(
+           'viewer', p.id, 'name', p.name, 'dept', p.dept,
+           'user', (select s.allowed from public.dr_shares s where s.owner = p_owner and s.viewer = p.id),
+           'admin', (select a.allowed from public.dr_admin_shares a where a.owner = p_owner and a.viewer = p.id)) order by p.name), '[]'::json) end
+  from public.profiles p where p.status = 'active' and p.id <> p_owner and coalesce(p.role,'') <> 'owner';
+$$;
+
+-- 내가 볼 수 있는 기록 주인 목록 — 제작자: 모든 사용자(기록이 없어도), 그 밖: 볼 수 있는 사람만
+create or replace function public.dr_owners() returns json
+language sql stable security definer set search_path = public as $$
+  select coalesce(json_agg(x order by x->>'name'), '[]'::json) from (
+    select json_build_object('id', p.id, 'name', p.name, 'dept', p.dept,
+             'days', (select count(*) from public.dr_routes r where r.owner = p.id),
+             'last', (select max(route_date) from public.dr_routes r where r.owner = p.id)) x
+    from public.profiles p
+    where p.id <> auth.uid() and p.status = 'active' and coalesce(p.role,'') <> 'owner' and (
+      public._is_owner()
+      or (public.dr_can_view(p.id) and exists (select 1 from public.dr_routes r where r.owner = p.id)))
+  ) t;
+$$;
+
+revoke all on function public._uid_owner(uuid), public.dr_can_view(uuid), public.dr_admin_set(uuid,uuid,boolean),
+  public.dr_admin_clear(uuid,uuid), public.dr_admin_list(uuid) from public, anon;
+grant execute on function public._uid_owner(uuid), public.dr_can_view(uuid), public.dr_admin_set(uuid,uuid,boolean),
+  public.dr_admin_clear(uuid,uuid), public.dr_admin_list(uuid) to authenticated;
 
 -- 확인
 select code, name, sort from public.program_registry where code in ('stac','stdr','ppopgi') order by sort;

@@ -51,6 +51,8 @@ textarea{min-height:64px;resize:vertical}
 .top .who b{font-size:14px}
 .top .tag{white-space:nowrap;font-size:11px;padding:1px 7px;border-radius:9px;background:var(--green);color:#fff}
 .viewbar{position:fixed;top:56px;left:50%;transform:translateX(-50%);z-index:1150;background:var(--amber);color:#fff;padding:6px 14px;border-radius:0 0 12px 12px;font-size:13px;font-weight:700;box-shadow:var(--shadow);display:flex;gap:10px;align-items:center}
+.top select.who-sel{width:auto;max-width:190px;min-height:36px;padding:0 8px;border-radius:10px;border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.08);color:#fff;font-weight:700;font-size:13px}.top select.who-sel option{color:#14213d;background:#fff}
+@media(max-width:600px){.top select.who-sel{max-width:96px;font-size:12px}}
 .viewbar button{min-height:26px;font-size:12px;background:#fff;color:var(--ink);border:0}
 @media(max-width:900px){.top .lbl{display:none}.top h1 small{display:none}}
 @media(max-width:600px){.top{gap:5px;padding-left:8px;padding-right:8px}.top h1{font-size:13px;white-space:nowrap}.top .sp{display:none}.top .brand{flex:1 1 auto}.top .appicon{width:34px;height:34px}.top button{padding:0 8px}.top .who b{display:none}#bTheme{display:none}}
@@ -61,6 +63,7 @@ textarea{min-height:64px;resize:vertical}
   <button id="bGuide" title="사용자 매뉴얼">📘<span class="lbl"> 매뉴얼</span></button>
   <button id="bXls" title="차량일지 엑셀">📊<span class="lbl"> 엑셀</span></button>
   <button id="bShare" title="공개 설정">🔒<span class="lbl"> 공개 설정</span></button>
+  <select id="bWho" class="hidden who-sel" title="사용자 기록 보기(제작자)"></select>
   <button id="bOwner" class="hidden" title="제작자 관리">🛠<span class="lbl"> 제작자 관리</span></button>
   <button id="bTheme" title="주간/야간">🌓</button>
   <div class="who" id="who"><b id="whoName">-</b><span class="tag" id="whoRole">사용자</span></div>
@@ -320,7 +323,7 @@ const STEC={"hq": {"name": "에스텍베스트 본사", "ceo": "진종세", "ceo
  * ===================================================================== */
 (function () {
 'use strict';
-const APP = { code: 'stdr', name: 'Daily Inspection Route (일일 점검 경로)', ver: '1.1.1',
+const APP = { code: 'stdr', name: 'Daily Inspection Route (일일 점검 경로)', ver: '1.2.0',
   web: 'https://sadness500-boop.github.io/Daily-Inspection-Route/',
   main: 'https://sadness500-boop.github.io/S-Tec-Operations-and-Sales-Integrated-Management-System/',
   manual: 'https://sadness500-boop.github.io/Daily-Inspection-Route/manuals/Daily-Inspection-Route_사용자매뉴얼.pdf',
@@ -828,16 +831,26 @@ async function renderView() {
   if (DEMO) owners = DEMO_DATA.owners;
   else { const q = await SB.rpc('dr_owners'); if (!q.error) owners = q.data || []; }
   const dates = await recordedDates(ownerId());
-  b.innerHTML = `<div class="info">기록은 기본적으로 <b>기록한 본인만</b> 볼 수 있습니다. 다른 사람의 기록은 그 사람(또는 제작자)이 보기를 허용한 경우에만 이 목록에 나옵니다.${S.owner ? ' <b>제작자</b>는 모든 사람의 기록을 볼 수 있습니다.' : ''}</div>
+  b.innerHTML = `<div class="info">${S.owner ? '<b>제작자</b>는 모든 사용자의 기록을 볼 수 있습니다. 아래 이름이나 상단 「👀」 선택 칸에서 사용자만 고르면 바로 열립니다.' : '기록은 기본적으로 <b>기록한 본인만</b> 볼 수 있습니다. 다른 사람의 기록은 보기 권한이 있는 경우에만 이 목록에 나옵니다.'}</div>
     <div class="sec">누구의 기록</div>
     <ul class="list"><li data-o=""><span class="bdg" style="background:var(--green)">나</span><span class="t">${E(S.me.name)} (내 기록)</span>${!S.view ? '✔' : ''}</li>
-    ${owners.map(o => `<li data-o="${o.id}"><span class="bdg">${E(o.dept || '-')}</span><span class="t">${E(o.name)}<small>기록 ${o.days || 0}일 · 마지막 ${E(o.last || '-')}</small></span>${S.view && S.view.id === o.id ? '✔' : ''}</li>`).join('') || '<li class="empty">나에게 공개된 다른 사람의 기록이 없습니다</li>'}</ul>
+    ${owners.map(o => `<li data-o="${o.id}"><span class="bdg">${E(o.dept || '-')}</span><span class="t">${E(o.name)}<small>${o.days ? `기록 ${o.days}일 · 마지막 ${E(o.last || '-')}` : '아직 기록 없음'}</small></span>${S.view && S.view.id === o.id ? '✔' : ''}</li>`).join('') || `<li class="empty">${S.owner ? '사용자가 없습니다' : '나에게 공개된 다른 사람의 기록이 없습니다'}</li>`}</ul>
     <div class="sec">${S.view ? E(S.view.name) + ' 님' : '내'} 기록이 있는 날</div>
     <ul class="list">${dates.slice(0, 60).map(d => `<li data-d="${d}"><span class="t">${d}</span>${d === S.date ? '✔' : ''}</li>`).join('') || '<li class="empty">기록이 없습니다</li>'}</ul>`;
-  b.querySelectorAll('[data-o]').forEach(li => li.onclick = () => { const id = li.dataset.o; S.view = id ? owners.find(o => o.id === id) : null; viewBar(); renderView(); loadDay().then(() => setTab('view')); });
+  b.querySelectorAll('[data-o]').forEach(li => li.onclick = () => { const id = li.dataset.o; viewAs(id ? owners.find(o => o.id === id) : null); });
   b.querySelectorAll('[data-d]').forEach(li => li.onclick = () => { S.date = li.dataset.d; loadDay(); });
 }
-function viewBar() { $('viewbar').classList.toggle('hidden', !S.view); if (S.view) $('viewTxt').textContent = `👀 ${S.view.name} 님의 기록을 보는 중 (보기 전용)`; }
+function viewBar() { $('viewbar').classList.toggle('hidden', !S.view); if (S.view) $('viewTxt').textContent = `👀 ${S.view.name} 님의 기록을 보는 중 (보기 전용)`; const w = $('bWho'); if (w) w.value = S.view ? S.view.id : ''; }
+function viewAs(o) { S.view = o && o.id !== S.me.id ? o : null; viewBar(); loadDay().then(() => { if (S.tab === 'view') renderView(); }); }
+/* 제작자: 상단에서 사용자만 고르면 바로 그 사람의 기록 */
+let WHO = [];
+async function loadWho() {
+  const w = $('bWho'); if (!w) return; w.classList.toggle('hidden', !S.owner); if (!S.owner) return;
+  WHO = DEMO ? DEMO_DATA.owners : ((await SB.rpc('dr_owners')).data || []);
+  w.innerHTML = `<option value="">👀 내 기록</option>` + WHO.map(o => `<option value="${o.id}">${E(o.name)}${o.dept ? ' · ' + E(o.dept) : ''}${o.days ? '' : ' (기록 없음)'}</option>`).join('');
+  w.value = S.view ? S.view.id : '';
+  w.onchange = () => { const o = WHO.find(x => x.id === w.value); viewAs(o ? { id: o.id, name: o.name, dept: o.dept } : null); };
+}
 
 /* =====================================================================
  * 지점 고르기 창 — 내 장소 · 사업장 · 카카오 장소 검색 · 지도에서 찍기 · 현재 위치
@@ -881,30 +894,37 @@ function promptText(t, v) { return new Promise(res => { dlg(`<div class="bh"><h3
   $('tOk').onclick = () => { const x = $('tV').value.trim(); closeDlg(); res(x); }; $('tV').focus(); }); }
 
 /* =====================================================================
- * 공개 설정 (본인) — 기본: 나만 보기 · 특정인에게 허용/해제 · 제작자가 잠근 항목은 바꿀 수 없음
+ * 공개 설정 (본인) — 기본: 나만 보기 · 특정인에게 허용/해제 (제작자가 정한 설정은 사용자에게 보이지 않음 — dr_admin_shares)
  * ===================================================================== */
 async function loadPeople() { if (DEMO) return DEMO_DATA.people; const q = await SB.rpc('dr_people'); return q.error ? [] : q.data || []; }
 async function shareList(owner) { if (DEMO) return DEMO_DATA.shares[owner] || []; const q = await SB.rpc('dr_share_list', { p_owner: owner }); if (q.error) { toast('공개 설정을 불러오지 못했습니다 — 서버 SQL(supabase_stdr.sql) 실행 여부를 확인하세요'); return []; } return q.data || []; }
 async function shareSet(owner, viewer, allowed, locked) {
   if (DEMO) { const L = DEMO_DATA.shares[owner] = DEMO_DATA.shares[owner] || []; let x = L.find(s => s.viewer === viewer); if (!x) { const p = DEMO_DATA.people.find(p => p.id === viewer) || {}; x = { viewer, name: p.name, dept: p.dept }; L.push(x); } x.allowed = allowed; if (locked != null) x.locked = locked; return true; }
   const q = await SB.rpc('dr_share_set', { p_owner: owner, p_viewer: viewer, p_allowed: allowed, p_locked: locked ?? null });
-  if (q.error) { toast(/locked/.test(q.error.message) ? '제작자가 정한 설정이라 바꿀 수 없습니다' : '저장 실패: ' + q.error.message); return false; } return true;
+  if (q.error) { toast('저장 실패: ' + q.error.message); return false; } return true;
 }
 async function shareClear(owner, viewer) { if (DEMO) { const L = DEMO_DATA.shares[owner] || []; const i = L.findIndex(s => s.viewer === viewer); if (i >= 0) L.splice(i, 1); return true; }
-  const q = await SB.rpc('dr_share_clear', { p_owner: owner, p_viewer: viewer }); if (q.error) { toast(/locked/.test(q.error.message) ? '제작자가 정한 설정이라 바꿀 수 없습니다' : '저장 실패: ' + q.error.message); return false; } return true; }
+  const q = await SB.rpc('dr_share_clear', { p_owner: owner, p_viewer: viewer }); if (q.error) { toast('저장 실패: ' + q.error.message); return false; } return true; }
+async function adminList(owner) { if (DEMO) { const A = DEMO_DATA.admin[owner] || {}, U = owner === 'me' ? {} : (DEMO_DATA.ushares[owner] || {}); return DEMO_DATA.people.filter(p => p.id !== owner).map(p => ({ viewer: p.id, name: p.name, dept: p.dept, user: U[p.id] ?? null, admin: A[p.id] ?? null })); }
+  const q = await SB.rpc('dr_admin_list', { p_owner: owner }); if (q.error) { toast('제작자 설정을 불러오지 못했습니다 — 서버 SQL(supabase_stdr.sql v1.2.0) 실행 여부를 확인하세요'); return []; } return q.data || []; }
+async function adminSet(owner, viewer, allowed) { if (DEMO) { (DEMO_DATA.admin[owner] = DEMO_DATA.admin[owner] || {})[viewer] = allowed; return true; }
+  const q = await SB.rpc('dr_admin_set', { p_owner: owner, p_viewer: viewer, p_allowed: allowed }); if (q.error) { toast('저장 실패: ' + q.error.message); return false; } return true; }
+async function adminClear(owner, viewer) { if (DEMO) { delete (DEMO_DATA.admin[owner] || {})[viewer]; return true; }
+  const q = await SB.rpc('dr_admin_clear', { p_owner: owner, p_viewer: viewer }); if (q.error) { toast('저장 실패: ' + q.error.message); return false; } return true; }
 async function openShare() {
+  if (S.owner) return dlg(`<div class="bh"><h3>🔒 내 기록 공개 설정</h3><button class="sm" data-close>✕</button></div><div class="bb"><div class="info">제작자 계정의 「일일 점검 경로」 기록과 GPS 위치는 <b>제작자 본인만</b> 볼 수 있습니다. 공개 설정이 없습니다.</div></div><div class="bf"><button class="pri" data-close>닫기</button></div>`);
   const [people, list] = await Promise.all([loadPeople(), shareList(S.me.id)]);
   const st = id => list.find(s => s.viewer === id);
   let q = '';
   const draw = () => { const rows = people.filter(p => !q || norm(p.name + p.dept).includes(norm(q)));
-    $('shRows').innerHTML = rows.map(p => { const s = st(p.id), on = !!(s && s.allowed), lk = s && s.locked;
-      return `<div class="sw"><span class="t"><b>${E(p.name)}</b> <small>${E(p.dept || '')} ${E(p.mail || '')}</small>${lk ? `<span class="lock">🔒 제작자 지정(${on ? '허용' : '제한'}) — 바꿀 수 없음</span>` : ''}</span>
-        <label class="tg" title="내 기록 보기 허용"><input type="checkbox" data-id="${p.id}" ${on ? 'checked' : ''} ${lk ? 'disabled' : ''}><span></span></label></div>`; }).join('') || '<div class="empty">사람이 없습니다</div>';
+    $('shRows').innerHTML = rows.map(p => { const s = st(p.id), on = !!(s && s.allowed);
+      return `<div class="sw"><span class="t"><b>${E(p.name)}</b> <small>${E(p.dept || '')} ${E(p.mail || '')}</small></span>
+        <label class="tg" title="내 기록 보기 허용"><input type="checkbox" data-id="${p.id}" ${on ? 'checked' : ''}><span></span></label></div>`; }).join('') || '<div class="empty">사람이 없습니다</div>';
     $('shRows').querySelectorAll('input[data-id]').forEach(x => x.onchange = async () => { const ok = x.checked ? await shareSet(S.me.id, x.dataset.id, true) : await shareClear(S.me.id, x.dataset.id);
       if (!ok) { x.checked = !x.checked; return; } const s = st(x.dataset.id); if (x.checked) { if (s) s.allowed = true; else list.push({ viewer: x.dataset.id, allowed: true }); } else { const i = list.findIndex(z => z.viewer === x.dataset.id); if (i >= 0) list.splice(i, 1); }
       $('shCnt').textContent = list.filter(z => z.allowed).length; toast(x.checked ? '보기를 허용했습니다' : '허용을 해제했습니다 (나만 보기)'); }); };
   dlg(`<div class="bh"><h3>🔒 내 기록 공개 설정</h3><button class="sm" data-close>✕</button></div><div class="bb">
-    <div class="info">내 「일일 점검 경로」 기록은 처음에 <b>나만 볼 수 있습니다</b>${S.owner ? '(제작자 제외)' : ''}. 보여 줄 사람만 켜세요. 지금 허용한 사람: <b id="shCnt">${list.filter(z => z.allowed).length}</b>명</div>
+    <div class="info">내 「일일 점검 경로」 기록은 처음에 <b>나만 볼 수 있습니다</b>. 보여 줄 사람만 켜세요. 지금 허용한 사람: <b id="shCnt">${list.filter(z => z.allowed).length}</b>명</div>
     <input id="shQ" placeholder="이름·소속 검색" style="margin:10px 0">
     <div id="shRows"></div></div><div class="bf"><button class="pri" data-close>닫기</button></div>`);
   $('shQ').oninput = e => { q = e.target.value; draw(); }; draw();
@@ -918,22 +938,22 @@ async function openOwner(tab = 'share') {
   const head = `<div class="bh"><h3>🛠 제작자 관리</h3><button class="sm" data-close>✕</button></div>
     <div class="tabs"><button data-ot="share" class="${tab === 'share' ? 'on' : ''}">👥 공개·제한 관리</button><button data-ot="key" class="${tab === 'key' ? 'on' : ''}">🗺 카카오맵·서버</button><button data-ot="use" class="${tab === 'use' ? 'on' : ''}">📈 사용 현황</button></div>`;
   if (tab === 'share') {
-    const people = await loadPeople(); const all = [{ id: S.me.id, name: S.me.name + ' (제작자 본인)', dept: S.me.dept }, ...people];
-    dlg(head + `<div class="bb"><div class="info">기록 주인을 고른 뒤, 그 기록을 <b>볼 수 있는 사람(허용)</b>과 <b>볼 수 없는 사람(제한)</b>을 정합니다. 🔒 잠금을 켜면 기록 주인도 바꿀 수 없습니다. 아무 설정이 없으면 <b>기록 주인과 제작자만</b> 봅니다.</div>
-      <div class="lab">기록 주인</div><select id="oOwner">${all.map(p => `<option value="${p.id}">${E(p.name)} ${E(p.dept || '')}</option>`).join('')}</select>
-      <table class="t" style="margin-top:10px"><thead><tr><th style="text-align:left">보는 사람</th><th>보기</th><th>🔒 잠금</th><th>처음으로</th></tr></thead><tbody id="oRows"></tbody></table>
+    const people = await loadPeople();
+    dlg(head + `<div class="bb"><div class="info">사용자를 고르면 그 사람의 기록을 <b>볼 수 있는 사람(허용)</b>과 <b>볼 수 없는 사람(제한)</b>을 정할 수 있습니다. 여기서 정한 내용은 <b>제작자만 보며, 기록 주인에게는 전혀 표시되지 않습니다.</b> 제작자 설정이 있으면 사용자 본인 설정보다 우선하고, 「처음으로」를 누르면 사용자 본인 설정을 따릅니다. 제작자 계정의 기록은 제작자만 봅니다.</div>
+      <div class="lab">기록 주인 (사용자)</div><select id="oOwner">${people.map(p => `<option value="${p.id}">${E(p.name)} ${E(p.dept || '')}</option>`).join('')}</select>
+      <table class="t" style="margin-top:10px"><thead><tr><th style="text-align:left">보는 사람</th><th>사용자 본인 설정</th><th>제작자 설정: 보기</th><th>처음으로</th></tr></thead><tbody id="oRows"></tbody></table>
       <button id="oView" style="margin-top:10px">👀 이 사람의 기록 열기</button></div>`, true);
-    const drawRows = async () => { const ow = $('oOwner').value, list = await shareList(ow);
-      $('oRows').innerHTML = all.filter(p => p.id !== ow).map(p => { const s = list.find(x => x.viewer === p.id) || {};
-        return `<tr><td style="text-align:left"><b>${E(p.name)}</b> <small style="color:var(--mut)">${E(p.dept || '')}</small><br><small style="color:var(--mut)">${s.viewer ? (s.allowed ? '허용' : '제한') + (s.locked ? ' · 잠금' : '') : '설정 없음(못 봄)'}</small></td>
-          <td><label class="tg"><input type="checkbox" data-a="${p.id}" ${s.allowed ? 'checked' : ''}><span></span></label></td>
-          <td><label class="tg"><input type="checkbox" data-l="${p.id}" ${s.locked ? 'checked' : ''}><span></span></label></td>
-          <td><button class="sm" data-c="${p.id}" ${s.viewer ? '' : 'disabled'}>해제</button></td></tr>`; }).join('');
-      $('oRows').querySelectorAll('[data-a]').forEach(x => x.onchange = async () => { const lk = $('oRows').querySelector(`[data-l="${x.dataset.a}"]`).checked; if (await shareSet(ow, x.dataset.a, x.checked, lk)) { toast(x.checked ? '보기 허용' : '보기 제한'); drawRows(); } else x.checked = !x.checked; });
-      $('oRows').querySelectorAll('[data-l]').forEach(x => x.onchange = async () => { const al = $('oRows').querySelector(`[data-a="${x.dataset.l}"]`).checked; if (await shareSet(ow, x.dataset.l, al, x.checked)) { toast(x.checked ? '잠금 — 기록 주인이 바꿀 수 없음' : '잠금 해제'); drawRows(); } else x.checked = !x.checked; });
-      $('oRows').querySelectorAll('[data-c]').forEach(x => x.onclick = async () => { if (await shareClear(ow, x.dataset.c)) { toast('설정을 지웠습니다 (못 봄)'); drawRows(); } }); };
+    if (!people.length) { $('oRows').innerHTML = '<tr><td colspan="4" class="empty">사용자가 없습니다</td></tr>'; return; }
+    const drawRows = async () => { const ow = $('oOwner').value, list = await adminList(ow);
+      $('oRows').innerHTML = list.map(s => { const eff = s.admin != null ? s.admin : !!s.user;
+        return `<tr><td style="text-align:left"><b>${E(s.name)}</b> <small style="color:var(--mut)">${E(s.dept || '')}</small><br><small style="color:${eff ? 'var(--green)' : 'var(--mut)'}">${eff ? '볼 수 있음' : '못 봄'} · ${s.admin == null ? (s.user ? '사용자 본인이 허용' : '설정 없음') : s.admin ? '제작자 허용' : '제작자 제한'}</small></td>
+          <td><small>${s.user ? '허용' : '-'}</small></td>
+          <td><label class="tg"><input type="checkbox" data-a="${s.viewer}" ${eff ? 'checked' : ''}><span></span></label></td>
+          <td><button class="sm" data-c="${s.viewer}" ${s.admin == null ? 'disabled' : ''}>처음으로</button></td></tr>`; }).join('') || '<tr><td colspan="4" class="empty">사람이 없습니다</td></tr>';
+      $('oRows').querySelectorAll('[data-a]').forEach(x => x.onchange = async () => { if (await adminSet(ow, x.dataset.a, x.checked)) { toast(x.checked ? '보기 허용 (기록 주인에게 표시되지 않음)' : '보기 제한 (기록 주인에게 표시되지 않음)'); drawRows(); } else x.checked = !x.checked; });
+      $('oRows').querySelectorAll('[data-c]').forEach(x => x.onclick = async () => { if (await adminClear(ow, x.dataset.c)) { toast('제작자 설정을 지웠습니다 — 사용자 본인 설정을 따릅니다'); drawRows(); } }); };
     $('oOwner').onchange = drawRows; drawRows();
-    $('oView').onclick = () => { const ow = $('oOwner').value; closeDlg(); if (ow === S.me.id) { S.view = null; } else { const p = all.find(x => x.id === ow); S.view = { id: ow, name: p.name, dept: p.dept }; } viewBar(); loadDay(); };
+    $('oView').onclick = () => { const ow = $('oOwner').value; closeDlg(); const p = people.find(x => x.id === ow); viewAs(p ? { id: ow, name: p.name, dept: p.dept } : null); };
   } else if (tab === 'key') {
     dlg(head + `<div class="bb">
       <div class="sec">① 카카오맵 JavaScript 키 (모든 사용자 공통)</div>
@@ -1127,7 +1147,7 @@ function openGuide() {
     <h4>3. 두 지점 조회</h4><p>불특정 지점 1·2를 고르고 이동수단·출발 시각을 정한 뒤 「경로 조회」 → km · 통행료 · 예상 도착. 「오늘 경로에 구간으로 추가」로 바로 기록합니다.</p>
     <h4>4. 차량일지 엑셀</h4><p>상단 📊 엑셀 → 기간을 고르고 「엑셀 만들기」. 「일일 점검 경로 data」의 ■ 차량일지 양식(운행시간 · 출발지명 · 도착지명 · 업무용도 · 운행거리 · 통행료)으로 만들어집니다. 기존 일일동향보고 엑셀을 불러와 구간으로 바꿀 수도 있습니다.</p>
     <h4>5. 경로 재생</h4><p>아래 ▶ 를 누르면 실제 출발·도착 시각대로 차량 표시가 도로를 따라 이동합니다. 막대를 끌어 원하는 시각으로 이동할 수 있습니다.</p>
-    <h4>6. 공개 설정(중요)</h4><p>내 기록은 처음부터 <b>나만</b> 봅니다${S.owner ? '(제작자 제외)' : ''}. 🔒 공개 설정에서 보여 줄 사람만 켭니다. 제작자가 🔒 잠근 항목은 바꿀 수 없습니다. 허용받은 다른 사람의 기록은 「👀 기록 보기」에서 봅니다(보기 전용).</p>
+    <h4>6. 공개 설정(중요)</h4><p>${S.owner ? '제작자 계정의 기록은 <b>제작자 본인만</b> 봅니다(공개 설정 없음). 사용자의 기록은 상단 「👀」 선택 칸에서 사용자만 고르면 바로 열리고, 누가 볼 수 있는지는 🛠 제작자 관리에서 정합니다(사용자에게는 표시되지 않음).' : '내 기록은 처음부터 <b>나만</b> 봅니다. 🔒 공개 설정에서 보여 줄 사람만 켭니다. 허용받은 다른 사람의 기록은 「👀 기록 보기」에서 봅니다(보기 전용).'}</p>
     <h4>7. 자주 묻는 질문</h4><ul><li><b>지도가 회색/기본 지도</b>: 제작자가 카카오맵 키를 등록해야 합니다.</li><li><b>km가 「추정값」</b>: 카카오 길찾기 연결 전이라 직선거리×1.25로 계산한 값입니다.</li><li><b>오토바이 통행료</b>: 오토바이는 고속도로를 다닐 수 없어 일반도로 경로로 계산됩니다.</li></ul>
     <p style="color:var(--mut);font-size:12px">버전 ${APP.ver} · 문의: 제작자</p></div>`, true);
 }
@@ -1137,8 +1157,8 @@ function openGuide() {
  * ===================================================================== */
 const DEMO_DATA = {
   people: [{ id: 'u2', name: '김종구', dept: '동부지사', mail: 'ki***@stec.kr' }, { id: 'u3', name: '이현진', dept: '동부지사', mail: 'le***@stec.kr' }, { id: 'u4', name: '전외환', dept: '서부지사', mail: 'je***@stec.kr' }, { id: 'u5', name: '강병영', dept: '남부지사', mail: 'ka***@stec.kr' }],
-  shares: { me: [{ viewer: 'u2', name: '김종구', dept: '동부지사', allowed: true, locked: true }] },
-  owners: [{ id: 'u3', name: '이현진', dept: '동부지사', days: 12, last: '2026-12-07' }]
+  shares: { me: [{ viewer: 'u2', name: '김종구', dept: '동부지사', allowed: true }] }, admin: { u5: { u2: true } }, ushares: { u3: { u4: true } },
+  owners: [{ id: 'u2', name: '김종구', dept: '동부지사', days: 0 }, { id: 'u3', name: '이현진', dept: '동부지사', days: 12, last: '2026-12-07' }, { id: 'u4', name: '전외환', dept: '서부지사', days: 3, last: '2026-12-05' }, { id: 'u5', name: '강병영', dept: '남부지사', days: 0 }]
 };
 function demoRoute() {
   const P = k => ptOf(byKey(k));
@@ -1153,7 +1173,7 @@ function demoRoute() {
  * ===================================================================== */
 function start() {
   $('whoName').textContent = S.me.name; $('whoRole').textContent = S.owner ? '제작자' : S.me.role === 'admin' ? '관리자' : '사용자';
-  $('bOwner').classList.toggle('hidden', !S.owner);
+  $('bOwner').classList.toggle('hidden', !S.owner); $('bShare').classList.toggle('hidden', !!S.owner); loadWho();
   initMap().then(() => { M.onClick(mapClicked); drawSites(); loadDay(); addEventListener('resize', () => M.relayout()); gpsAuto(); });
 }
 function boot() {

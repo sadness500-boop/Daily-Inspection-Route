@@ -51,6 +51,8 @@ textarea{min-height:64px;resize:vertical}
 .top .who b{font-size:14px}
 .top .tag{white-space:nowrap;font-size:11px;padding:1px 7px;border-radius:9px;background:var(--green);color:#fff}
 .viewbar{position:fixed;top:56px;left:50%;transform:translateX(-50%);z-index:1150;background:var(--amber);color:#fff;padding:6px 14px;border-radius:0 0 12px 12px;font-size:13px;font-weight:700;box-shadow:var(--shadow);display:flex;gap:10px;align-items:center}
+.top select.who-sel{width:auto;max-width:190px;min-height:36px;padding:0 8px;border-radius:10px;border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.08);color:#fff;font-weight:700;font-size:13px}.top select.who-sel option{color:#14213d;background:#fff}
+@media(max-width:600px){.top select.who-sel{max-width:96px;font-size:12px}}
 .viewbar button{min-height:26px;font-size:12px;background:#fff;color:var(--ink);border:0}
 @media(max-width:900px){.top .lbl{display:none}.top h1 small{display:none}}
 @media(max-width:600px){.top{gap:5px;padding-left:8px;padding-right:8px}.top h1{font-size:13px;white-space:nowrap}.top .sp{display:none}.top .brand{flex:1 1 auto}.top .appicon{width:34px;height:34px}.top button{padding:0 8px}.top .who b{display:none}#bTheme{display:none}}
@@ -61,6 +63,7 @@ textarea{min-height:64px;resize:vertical}
   <button id="bGuide" title="사용자 매뉴얼">📘<span class="lbl"> 매뉴얼</span></button>
   <button id="bXls" title="차량일지 엑셀">📊<span class="lbl"> 엑셀</span></button>
   <button id="bShare" title="공개 설정">🔒<span class="lbl"> 공개 설정</span></button>
+  <select id="bWho" class="hidden who-sel" title="사용자 기록 보기(제작자)"></select>
   <button id="bOwner" class="hidden" title="제작자 관리">🛠<span class="lbl"> 제작자 관리</span></button>
   <button id="bTheme" title="주간/야간">🌓</button>
   <div class="who" id="who"><b id="whoName">-</b><span class="tag" id="whoRole">사용자</span></div>
