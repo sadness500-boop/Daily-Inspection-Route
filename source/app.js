@@ -6,12 +6,13 @@
  * ===================================================================== */
 (function () {
 'use strict';
-const APP = { code: 'stdr', name: 'Daily Inspection Route (일일 점검 경로)', ver: '1.0.0',
+const APP = { code: 'stdr', name: 'Daily Inspection Route (일일 점검 경로)', ver: '1.0.1',
   web: 'https://sadness500-boop.github.io/Daily-Inspection-Route/',
   main: 'https://sadness500-boop.github.io/S-Tec-Operations-and-Sales-Integrated-Management-System/',
   manual: 'https://sadness500-boop.github.io/Daily-Inspection-Route/manuals/Daily-Inspection-Route_사용자매뉴얼.pdf',
   credit: 'Designed & Developed by Rat Rae Choi' };
 const SB_CFG = { url: 'https://mnsuebexlzhvomxhrear.supabase.co', key: 'sb_publishable_QAD9rHyR_zI8Oyl30VuXqw_tDof_Ctx' };
+const KAKAO_JS = '8453c0a68310133484b3b92ed0f0a1f7';   // 카카오맵 JavaScript 키(도메인 제한 공개키 — https://sadness500-boop.github.io 에서만 동작). 서버 설정(dr_config)이 있으면 그 값이 우선
 const SESSION_KEY = 'stec_auth_session';          // 통합관리 시스템과 같은 로그인 저장 키 — 한 번 로그인으로 함께 열림
 const QS = new URLSearchParams(location.search);
 const DEMO = QS.get('demo') === '1';
@@ -117,7 +118,7 @@ function leafletAdapter(el) {
 }
 const loadScript = src => new Promise((res, rej) => { const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = rej; document.head.appendChild(s); });
 async function initMap() {
-  const key = (QS.get('kakao') || S.cfg.kakao_js || lsGet('stdr_kakao_js') || '').trim();
+  const key = (QS.get('kakao') || S.cfg.kakao_js || lsGet('stdr_kakao_js') || KAKAO_JS || '').trim();
   if (key) {
     try {
       await loadScript(`https://dapi.kakao.com/v2/maps/sdk.js?appkey=${encodeURIComponent(key)}&autoload=false&libraries=services`);
@@ -629,7 +630,7 @@ async function openOwner(tab = 'share') {
       <div class="tagline">Edge Function을 만들기 전 시험용입니다. 이 기기 브라우저에만 저장됩니다.</div>
       <div class="row"><input id="kRest" value="${E(lsGet('stdr_rest') || '')}" placeholder="REST API 키"><button id="kRestSave" style="flex:none">이 기기에 저장</button></div></div>`, true);
     $('kJsSave').onclick = async () => { const v = $('kJs').value.trim(); if (DEMO) { lsSet('stdr_kakao_js', v); toast('데모: 이 기기에 저장'); return; }
-      const q = await SB.rpc('dr_config_set', { p_k: 'kakao_js', p_v: v }); if (q.error) return toast('저장 실패: ' + q.error.message); S.cfg.kakao_js = v; toast('저장했습니다 — 새로고침하면 카카오맵으로 열립니다'); };
+      const q = await SB.rpc('dr_config_set', { p_k: 'kakao_js', p_v: v }); lsSet('stdr_kakao_js', v); if (q.error) return toast('서버 저장 실패(서버 SQL 실행 전) — 이 기기에만 저장했습니다: ' + q.error.message); S.cfg.kakao_js = v; toast('저장했습니다 — 새로고침하면 카카오맵으로 열립니다'); };
     $('kRestSave').onclick = () => { lsSet('stdr_rest', $('kRest').value.trim()); S.noEdge = false; toast('이 기기에 저장했습니다'); };
     $('kTest').onclick = async () => { S.noEdge = false; Object.keys(RCACHE).forEach(k => delete RCACHE[k]); const hq = byKey('hq'), br = byKey('br:동부'); $('kRes').textContent = '시험 중…';
       const r = await routeFor('car', hq, br); $('kRes').innerHTML = r.src === 'kakao' ? `✔ 연결됨 — ${km1(r.km)}km · 통행료 ${won(r.toll)}원 · ${durTxt(r.sec)} (${S.noEdge ? '이 기기 REST 키' : 'Edge Function'})` : '✖ 카카오 경로에 연결되지 않았습니다 — Edge Function 배포·KAKAO_REST_KEY 또는 이 기기 REST 키를 확인하세요'; };

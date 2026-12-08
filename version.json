@@ -1,8 +1,8 @@
 {
-  "version": "1.0.0",
-  "date": "2026-12-08",
-  "note": "첫 공개 — 카카오맵 주화면 · 에스텍 그룹 사업장 151곳 · 두 지점 조회 · 구간별 실제 출발/도착 · km · 통행료 · 차량일지 엑셀 · 경로 재생 · 기록 비공개(본인)·공개 설정",
-  "html": "releases/Daily-Inspection-Route_v1.0.0.html",
-  "apk": "releases/Daily-Inspection-Route_v1.0.0.apk",
+  "version": "1.0.1",
+  "date": "2026-12-09",
+  "note": "카카오맵 JavaScript 키 내장 — 서버 설정 없이도 모든 화면이 카카오맵으로 열림",
+  "html": "releases/Daily-Inspection-Route_v1.0.1.html",
+  "apk": "releases/Daily-Inspection-Route_v1.0.1.apk",
   "pc_min": "1.0.0"
 }
