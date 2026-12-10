@@ -31,6 +31,12 @@ textarea{min-height:64px;resize:vertical}
 .hidden{display:none!important}
 .num{font-variant-numeric:tabular-nums}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* 사업장 이름(확대 시) */
+.spt{position:relative;display:inline-block}
+.spt .dl{display:none;position:absolute;top:calc(100% + 3px);left:50%;transform:translateX(-50%);white-space:nowrap;font-size:11.5px;font-weight:800;color:#14213d;background:rgba(255,255,255,.92);border:1px solid rgba(20,33,61,.18);padding:1px 6px;border-radius:7px;box-shadow:0 1px 3px rgba(0,0,0,.18);pointer-events:none;letter-spacing:-.2px}
+#map.lbls .spt .dl{display:block}
+.spt.hq .dl,.spt.branch .dl{color:#0b5d2a}
 </style>
 </head>
 <body>

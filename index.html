@@ -31,6 +31,12 @@ textarea{min-height:64px;resize:vertical}
 .hidden{display:none!important}
 .num{font-variant-numeric:tabular-nums}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* 사업장 이름(확대 시) */
+.spt{position:relative;display:inline-block}
+.spt .dl{display:none;position:absolute;top:calc(100% + 3px);left:50%;transform:translateX(-50%);white-space:nowrap;font-size:11.5px;font-weight:800;color:#14213d;background:rgba(255,255,255,.92);border:1px solid rgba(20,33,61,.18);padding:1px 6px;border-radius:7px;box-shadow:0 1px 3px rgba(0,0,0,.18);pointer-events:none;letter-spacing:-.2px}
+#map.lbls .spt .dl{display:block}
+.spt.hq .dl,.spt.branch .dl{color:#0b5d2a}
 </style>
 </head>
 <body>
@@ -338,7 +344,7 @@ const STEC={"hq": {"name": "에스텍베스트 본사", "ceo": "진종세", "ceo
  * ===================================================================== */
 (function () {
 'use strict';
-const APP = { code: 'stdr', name: 'Daily Inspection Route (일일 점검 경로)', ver: '1.3.2',
+const APP = { code: 'stdr', name: 'Daily Inspection Route (일일 점검 경로)', ver: '1.3.3',
   web: 'https://sadness500-boop.github.io/Daily-Inspection-Route/',
   main: 'https://sadness500-boop.github.io/S-Tec-Operations-and-Sales-Integrated-Management-System/',
   manual: 'https://sadness500-boop.github.io/Daily-Inspection-Route/manuals/Daily-Inspection-Route_사용자매뉴얼.pdf',
@@ -430,6 +436,7 @@ function kakaoAdapter(el) {
     pan(a, b) { m.panTo(LL([a, b])); },
     onClick(cb) { K.event.addListener(m, 'click', e => cb(e.latLng.getLat(), e.latLng.getLng())); },
     relayout() { m.relayout(); },
+    near() { return m.getLevel() <= 6; }, onZoom(cb) { K.event.addListener(m, 'zoom_changed', cb); },
     async addr(lat, lng) { if (!geo) return ''; return new Promise(r => geo.coord2Address(lng, lat, (res, st) => r(st === K.services.Status.OK && res[0] ? (res[0].road_address?.address_name || res[0].address?.address_name || '') : ''))); },
     async search(q, near) { if (!ps) return []; return new Promise(r => ps.keywordSearch(q, (res, st) => r(st === K.services.Status.OK ? res.slice(0, 12).map(x => ({ name: x.place_name, addr: x.road_address_name || x.address_name, lat: +x.y, lng: +x.x, kind: 'search', cat: x.category_group_name })) : []), near ? { location: LL(near), sort: K.services.SortBy.ACCURACY } : {})); } };
 }
@@ -446,6 +453,7 @@ function leafletAdapter(el) {
     pan(a, b) { m.panTo([a, b]); },
     onClick(cb) { m.on('click', e => cb(e.latlng.lat, e.latlng.lng)); },
     relayout() { m.invalidateSize(); },
+    near() { return m.getZoom() >= 13; }, onZoom(cb) { m.on('zoomend', cb); },
     async addr() { return ''; }, async search() { return []; } };
 }
 const loadScript = src => new Promise((res, rej) => { const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = rej; document.head.appendChild(s); });
@@ -478,10 +486,16 @@ function drawSites() {
     const d = el(p.kind === 'hq' ? '본' : p.kind === 'branch' ? '지' : '', 'dot ' + (p.kind === 'hq' ? 'hq' : p.kind === 'branch' ? 'br' : ''));
     if (p.kind === 'site') d.style.background = BR_COL[p.br] || '#555';
     d.title = p.name; d.onclick = ev => { ev.stopPropagation(); showInfo(p); };
-    siteOv.push(M.overlay(p.lat, p.lng, d, p.kind === 'site' ? 3 : 4));
+    siteOv.push(M.overlay(p.lat, p.lng, withLabel(d, p.name, p.kind), p.kind === 'site' ? 3 : 4));
   });
-  S.places.forEach(p => { const d = el('', 'dot pl'); d.title = p.name + ' (내 장소)'; d.onclick = ev => { ev.stopPropagation(); showInfo({ ...p, kind: 'place' }); }; siteOv.push(M.overlay(p.lat, p.lng, d, 4)); });
+  S.places.forEach(p => { const d = el('', 'dot pl'); d.title = p.name + ' (내 장소)'; d.onclick = ev => { ev.stopPropagation(); showInfo({ ...p, kind: 'place' }); }; siteOv.push(M.overlay(p.lat, p.lng, withLabel(d, p.name, 'place'), 4)); });
+  zoomLabels();
 }
+/* 지도를 확대하면(카카오맵 레벨 6 이하) 사업장 이름이 점 아래에 보임 */
+const shortName = n => String(n || '').replace(/^\s*(주식회사|㈜|\(주\))\s*/, '').replace(/\s*(주식회사|㈜|\(주\))\s*$/, '').trim();
+function withLabel(d, name, kind) { const w = el('', 'spt ' + (kind || '')); w.appendChild(d); w.appendChild(el(E(shortName(name)), 'dl')); return w; }
+let zoomHooked = false;
+function zoomLabels() { if (!M || !M.near) return; $('map').classList.toggle('lbls', M.near()); if (!zoomHooked) { zoomHooked = true; M.onZoom(() => $('map').classList.toggle('lbls', M.near())); } }
 function showInfo(p) {
   if (infoOv) infoOv.remove();
   const s = p.s;
@@ -914,7 +928,7 @@ function editNum(t, v, cb) { dlg(`<div class="bh"><h3>${E(t)}</h3></div><div cla
 const STACKQ = matchMedia('(max-width:700px), (max-width:1180px) and (pointer:coarse)');
 function setupStack() {
   if (!$('mapWrap')) { const w = document.createElement('div'); w.id = 'mapWrap'; $('panel').after(w); ['map', 'mapNote'].forEach(id => $(id) && w.appendChild($(id))); document.querySelectorAll('.mtools').forEach(x => w.appendChild(x)); }
-  const apply = () => { document.body.classList.toggle('stack', STACKQ.matches);
+  const apply = () => { const touch = (navigator.maxTouchPoints || 0) > 0 || !!window.Capacitor; document.body.classList.toggle('stack', STACKQ.matches || (touch && Math.min(innerWidth, screen.width || innerWidth) <= 1180));
     document.documentElement.style.setProperty('--toph', $('top').offsetHeight + 'px'); document.documentElement.style.setProperty('--barh', $('bar').offsetHeight + 'px');
     if (M) setTimeout(() => M.relayout(), 60); };
   apply(); STACKQ.addEventListener ? STACKQ.addEventListener('change', apply) : STACKQ.addListener(apply); addEventListener('resize', () => setTimeout(apply, 80));
@@ -1245,10 +1259,13 @@ function boot() {
   SB.auth.getSession().then(({ data }) => data.session ? afterLogin() : viewLogin());
 }
 /* 새 버전 안내 · 앱 설치(PWA) */
+const vNum = s => String(s || '0').split('.').reduce((t, x) => t * 1000 + (+x || 0), 0);
 async function verCheck() { try { const v = await (await fetch('version.json?ts=' + Date.now(), { cache: 'no-store' })).json();
-  if (v.version && v.version !== APP.ver) { const b = el(`새 버전 v${E(v.version)}이 있습니다 — <button class="sm pri" id="bReload">새로고침</button>`, 'toast'); document.body.appendChild(b); $('bReload').onclick = () => location.reload(); } } catch (e) { } }
+  if (v.version && v.version !== APP.ver && vNum(v.version) > vNum(APP.ver)) {   // 새 버전: 한 번은 자동으로 새로 받음(휴대폰·앱에 예전 화면이 남지 않게)
+    const k = 'stdr_autoreload_' + v.version; if (!sessionStorage.getItem(k)) { sessionStorage.setItem(k, '1'); const u = new URL(location.href); u.searchParams.set('r', Date.now()); location.replace(u.toString()); return; }
+    const b = el(`새 버전 v${E(v.version)}이 있습니다 — <button class="sm pri" id="bReload">새로고침</button>`, 'toast'); document.body.appendChild(b); $('bReload').onclick = () => location.reload(); } } catch (e) { } }
 if (/^https:/.test(location.protocol) && !window.Capacitor && 'serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => { });
-if (/^https?:/.test(location.protocol)) { setTimeout(verCheck, 8000); setInterval(verCheck, 30 * 60000); }
+if (/^https?:/.test(location.protocol)) { setTimeout(verCheck, 2500); document.addEventListener('visibilitychange', () => { if (!document.hidden) verCheck(); }); setInterval(verCheck, 30 * 60000); }
 
 /* =====================================================================
  * 📡 휴대폰 GPS 기반 구동 — 앱 설치 후 첫 실행부터 24시간 자동 기록(안드로이드 앱: 화면이 꺼져도 기록)
