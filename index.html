@@ -188,6 +188,20 @@ textarea{min-height:64px;resize:vertical}
 .bar select{width:auto;min-height:32px;padding:2px 6px}
 @media(max-width:700px){.mapnote{left:12px;font-size:12px;padding:6px 9px}.bar .clock{font-size:16px;width:56px}}
 @media(max-width:900px){.bar{flex-wrap:wrap;gap:6px 10px}.bar .st{gap:10px}.bar .st b{font-size:15px}.bar .rp{flex-basis:100%}}
+
+/* 휴대폰·폴드: 패널 위(넓게) · 지도 아래(전체) */
+.mapjump{display:none}
+body.stack{overflow-y:auto;overflow-x:hidden;height:auto;min-height:100%;padding-top:var(--toph,60px);padding-bottom:calc(var(--barh,90px) + 18px)}
+body.stack .panel{position:relative!important;left:auto!important;right:auto!important;top:auto!important;bottom:auto!important;width:auto!important;height:auto!important;max-height:none!important;margin:8px;transform:none!important;border-radius:14px}
+body.stack .panel .pbody{overflow:visible;flex:none}
+body.stack .panel.fold .pbody{display:none}
+body.stack .fold-btn{display:none!important}
+body.stack #mapWrap{position:relative;height:calc(100svh - var(--toph,60px) - var(--barh,90px) - 30px);min-height:380px;margin:0 8px;border-radius:14px;overflow:hidden;box-shadow:var(--shadow)}
+body.stack #map{position:absolute!important;inset:0!important}
+body.stack .mtools{position:absolute!important;top:10px!important;right:10px!important}
+body.stack .mapnote{position:absolute!important;top:10px!important;left:10px!important;right:64px!important;max-width:none}
+body.stack .mapjump{display:inline-flex;align-items:center}
+body.stack .viewbar{top:var(--toph,56px)}
 </style>
 <div class="bar" id="bar">
   <div class="st">
@@ -197,6 +211,7 @@ textarea{min-height:64px;resize:vertical}
     <div><b class="num" id="sTime">-</b><span>운행시간</span></div>
   </div>
   <button class="gps off" id="gpsBadge" title="GPS 자동 기록 — 누르면 내 정보">📡 GPS</button>
+  <button id="bMapJump" class="mapjump" title="지도 ↔ 경로">🗺 지도</button>
   <div class="rp">
     <button class="pri" id="bPlay" title="경로 재생">▶</button>
     <input type="range" id="slider" min="0" max="1440" value="0" aria-label="재생 시각">
@@ -323,7 +338,7 @@ const STEC={"hq": {"name": "에스텍베스트 본사", "ceo": "진종세", "ceo
  * ===================================================================== */
 (function () {
 'use strict';
-const APP = { code: 'stdr', name: 'Daily Inspection Route (일일 점검 경로)', ver: '1.2.0',
+const APP = { code: 'stdr', name: 'Daily Inspection Route (일일 점검 경로)', ver: '1.3.0',
   web: 'https://sadness500-boop.github.io/Daily-Inspection-Route/',
   main: 'https://sadness500-boop.github.io/S-Tec-Operations-and-Sales-Integrated-Management-System/',
   manual: 'https://sadness500-boop.github.io/Daily-Inspection-Route/manuals/Daily-Inspection-Route_사용자매뉴얼.pdf',
@@ -357,7 +372,7 @@ const ymd = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())
 const today = () => ymd(new Date());
 const nowHM = () => { const d = new Date(); return `${pad(d.getHours())}:${pad(d.getMinutes())}`; };
 const toMin = s => { if (!s) return null; const m = String(s).match(/(\d{1,2}):(\d{2})/); return m ? +m[1] * 60 + +m[2] : null; };
-const hm = m => m == null ? '' : `${pad(Math.floor(m / 60) % 24)}:${pad(Math.round(m) % 60)}`;
+const hm = m => { if (m == null || m === '' || isNaN(m)) return ''; m = Math.round(m); return `${pad(Math.floor(m / 60) % 24)}:${pad(m % 60)}`; };
 const durTxt = s => { if (s == null || isNaN(s)) return '-'; s = Math.round(s / 60); const h = Math.floor(s / 60); return h ? `${h}시간 ${s % 60}분` : `${s}분`; };
 const won = n => (Math.round(n || 0)).toLocaleString('ko-KR');
 const km1 = n => (Math.round((n || 0) * 10) / 10).toLocaleString('ko-KR', { maximumFractionDigits: 1 });
@@ -724,7 +739,8 @@ function renderDay() {
     ${r.base === 'own' ? `<div class="modes sub" id="vehs" style="margin-top:6px">${OWN.map(k => `<button data-v="${k}" class="${r.veh === k ? 'on' : ''}" ${ro()}>${MODES[k].n}</button>`).join('')}</div>` : ''}
     <div class="sec">구간 <small style="font-weight:500;color:var(--mut);font-size:12px">${t.n}개 · ${km1(t.km)}km · 통행료 ${won(t.toll)}원</small></div>
     <div id="legs">${r.legs.map((l, i) => legCard(l, i, base)).join('') || `<div class="empty">아직 구간이 없습니다.<br>${S.view ? '' : '아래 「＋ 구간 추가」를 누르거나 지도의 사업장을 눌러 「출발지로」를 고르세요.'}</div>`}</div>
-    ${S.view ? '' : `<div class="row" style="margin-top:6px"><button class="pri" id="bAddLeg">＋ 구간 추가</button><button id="bRecalc">↻ 다시 계산</button></div>`}
+    ${S.view ? '' : `${gpsId != null && S.date === today() ? `<div class="row" style="margin-top:6px"><button id="bCut" title="지금 위치를 도착지로 하고, 여기서 다음 구간을 시작">✂ 지금 여기서 구간 나누기</button></div>` : ''}<div class="row" style="margin-top:6px"><button class="pri" id="bAddLeg">＋ 구간 추가</button><button id="bRecalc">↻ 다시 계산</button></div>
+    <div class="tagline">📡 GPS 기록 중에는 등록된 사업장·본사·지사·내 장소(반경 ${SITE_R}m)를 지나거나 머물면 자동으로 구간의 도착지·출발지가 됩니다. 그 밖의 지점은 「✂ 지금 여기서 구간 나누기」나 구간의 「✂ 중간에서 나누기」로 직접 정합니다.</div>`}
     <div class="lab">메모 (익일 계획 등)</div><textarea id="dMemo" ${ro()} placeholder="예) 익일계획: PHA외동2, 씨티알모빌리티">${E(r.memo || '')}</textarea>
     <div class="tagline">거리·통행료는 카카오 길찾기 기준(자동차·승합·대형버스는 차종별 통행료). 실제 값이 다르면 숫자를 눌러 고칠 수 있습니다.</div>`;
   b.querySelector('#dDate').onchange = e => { if (e.target.value) { S.date = e.target.value; loadDay(); } };
@@ -734,6 +750,7 @@ function renderDay() {
   b.querySelectorAll('#vehs button').forEach(x => x.onclick = () => { r.veh = x.dataset.v; S.prefs.veh = r.veh; savePlaces(); save(); renderPanel(); calcAll(); });
   b.querySelector('#bAddLeg').onclick = () => { r.legs.push(newLeg()); S.cur = r.legs.length - 1; save(); renderPanel(); const L = b.querySelectorAll('.leg'); L[L.length - 1]?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); };
   b.querySelector('#bRecalc').onclick = () => { toast('모든 구간을 다시 계산합니다'); calcAll(true); };
+  if (b.querySelector('#bCut')) b.querySelector('#bCut').onclick = cutHere;
   b.querySelector('#dMemo').oninput = e => { r.memo = e.target.value; save(); };
   bindLegClicks(b);
 }
@@ -761,7 +778,8 @@ function legCard(l, i, base) {
         <div><b class="num">${l.sec ? durTxt(l.sec) : '-'}</b><span>예상 소요</span></div>
         <div><b class="num">${act}</b><span>실제 소요</span></div>
       </div>
-      <div class="tagline">${l.src === 'gps' ? (l.live ? '📡 <em>GPS 이동 중</em>' : '📡 GPS 실제 이동 기록') + ' · 통행료는 카카오 길찾기 기준' : l.src === 'kakao' ? '카카오 길찾기' : l.src === 'est' ? '<em>추정값</em>(직선거리×1.25 — 카카오 경로 연결 전)' : l.from && l.to ? '계산 중…' : '두 지점을 정하면 자동 계산'}${est ? ` · 예상 도착 ${est}` : ''}${l.fare ? ` · 대중교통 요금 ${won(l.fare)}원` : ''}${m === 'moto' ? ' · 오토바이는 고속도로·자동차전용도로 제외' : ''}</div>
+      ${l.auto && !S.view ? `<div class="row" style="margin-top:6px">${!l.live ? `<button class="sm" data-cut="${i}">✂ 중간에서 나누기</button>` : ''}${String(l.autoKey).startsWith('cut:') ? `<button class="sm" data-uncut="${E(String(l.autoKey).split('@')[0])}">↺ 이 출발지 나눔 취소</button>` : ''}</div>` : ''}
+      <div class="tagline">${l.src === 'gps' ? (l.live ? `📡 <em>GPS 이동 중</em> · ${E(l.dep)} 출발 → 현재 ${E(l.now || '')} · ${km1(l.km)}km` : '📡 GPS 실제 이동 기록') + ' · 통행료는 카카오 길찾기 기준' : l.src === 'kakao' ? '카카오 길찾기' : l.src === 'est' ? '<em>추정값</em>(직선거리×1.25 — 카카오 경로 연결 전)' : l.from && l.to ? '계산 중…' : '두 지점을 정하면 자동 계산'}${est ? ` · 예상 도착 ${est}` : ''}${l.fare ? ` · 대중교통 요금 ${won(l.fare)}원` : ''}${m === 'moto' ? ' · 오토바이는 고속도로·자동차전용도로 제외' : ''}</div>
     </div></div>`;
 }
 function bindLegClicks(b) {
@@ -771,7 +789,9 @@ function bindLegClicks(b) {
     if (S.view) return;
     card.querySelectorAll('[data-k]').forEach(inp => inp.onchange = () => { const k = inp.dataset.k; l[k] = inp.value; save(); if (k === 'mode') { calcLeg(i); } else { renderPanel(); summary(); } });
     card.querySelectorAll('[data-now]').forEach(x => x.onclick = ev => { ev.stopPropagation(); l[x.dataset.now] = nowHM(); save(); renderPanel(); summary(); });
-    card.querySelectorAll('[data-del]').forEach(x => x.onclick = ev => { ev.stopPropagation(); ask('구간 삭제', `${i + 1}구간을 지울까요?`, [['삭제', 'red', () => { S.route.legs.splice(i, 1); S.cur = -1; save(); renderPanel(); drawRoute(); summary(); }]]); });
+    card.querySelectorAll('[data-del]').forEach(x => x.onclick = ev => { ev.stopPropagation(); ask('구간 삭제', `${i + 1}구간을 지울까요?`, [['삭제', 'red', () => { const d = S.route.legs[i]; if (d && d.auto) S.route.skip = (S.route.skip || []).concat(d.autoKey); S.route.legs.splice(i, 1); S.cur = -1; save(); renderPanel(); drawRoute(); summary(); }]]); });
+    card.querySelectorAll('[data-cut]').forEach(x => x.onclick = ev => { ev.stopPropagation(); cutAt(i); });
+    card.querySelectorAll('[data-uncut]').forEach(x => x.onclick = ev => { ev.stopPropagation(); uncut(x.dataset.uncut); });
     card.querySelectorAll('[data-edit]').forEach(x => x.onclick = ev => { ev.stopPropagation(); const k = x.dataset.edit, isKm = k === 'kmM';
       editNum(isKm ? '운행거리(km) 직접 입력' : '통행료(원) 직접 입력', isKm ? (l.kmM ?? l.km) : (l.tollM ?? l.toll), v => { if (v === '') delete l[k]; else l[k] = +v; save(); renderPanel(); summary(); drawRoute(); }); });
   });
@@ -890,6 +910,18 @@ function ask(t, p, btns) { dlg(`<div class="bh"><h3>${E(t)}</h3></div><div class
   $('dlgBox').querySelectorAll('[data-b]').forEach(x => x.onclick = () => { closeDlg(); btns[+x.dataset.b][2](); }); }
 function editNum(t, v, cb) { dlg(`<div class="bh"><h3>${E(t)}</h3></div><div class="bb"><input type="number" step="any" id="nV" value="${v ?? ''}"><div class="tagline">비우고 저장하면 카카오 계산값으로 돌아갑니다.</div></div><div class="bf"><button class="pri" id="nOk">저장</button><button data-close>취소</button></div>`);
   $('nOk').onclick = () => { const x = $('nV').value; closeDlg(); cb(x); }; $('nV').focus(); }
+/* 휴대폰·폴드(터치 화면 1180px 이하, 또는 700px 이하): 경로 패널은 위에 넓게, 지도는 패널 아래에 전체 폭으로 */
+const STACKQ = matchMedia('(max-width:700px), (max-width:1180px) and (pointer:coarse)');
+function setupStack() {
+  if (!$('mapWrap')) { const w = document.createElement('div'); w.id = 'mapWrap'; $('panel').after(w); ['map', 'mapNote'].forEach(id => $(id) && w.appendChild($(id))); document.querySelectorAll('.mtools').forEach(x => w.appendChild(x)); }
+  const apply = () => { document.body.classList.toggle('stack', STACKQ.matches);
+    document.documentElement.style.setProperty('--toph', $('top').offsetHeight + 'px'); document.documentElement.style.setProperty('--barh', $('bar').offsetHeight + 'px');
+    if (M) setTimeout(() => M.relayout(), 60); };
+  apply(); STACKQ.addEventListener ? STACKQ.addEventListener('change', apply) : STACKQ.addListener(apply); addEventListener('resize', () => setTimeout(apply, 80));
+  if ($('bMapJump')) $('bMapJump').onclick = () => { const w = $('mapWrap'), r = w.getBoundingClientRect(); if (r.top > innerHeight * .5) w.scrollIntoView({ behavior: 'smooth', block: 'start' }); else scrollTo({ top: 0, behavior: 'smooth' }); };
+}
+function editText(t, label, v, cb) { dlg(`<div class="bh"><h3>${E(t)}</h3></div><div class="bb"><div class="lab">${E(label)}</div><input id="eV" value="${E(v || '')}"></div><div class="bf"><button class="pri" id="eOk">확인</button><button data-close>취소</button></div>`);
+  $('eOk').onclick = () => { const x = $('eV').value.trim(); closeDlg(); cb(x); }; $('eV').onkeydown = e => { if (e.key === 'Enter') $('eOk').click(); }; $('eV').focus(); }
 function promptText(t, v) { return new Promise(res => { dlg(`<div class="bh"><h3>${E(t)}</h3></div><div class="bb"><input id="tV" value="${E(v || '')}"></div><div class="bf"><button class="pri" id="tOk">확인</button><button data-close>취소</button></div>`);
   $('tOk').onclick = () => { const x = $('tV').value.trim(); closeDlg(); res(x); }; $('tV').focus(); }); }
 
@@ -1174,6 +1206,7 @@ function demoRoute() {
 function start() {
   $('whoName').textContent = S.me.name; $('whoRole').textContent = S.owner ? '제작자' : S.me.role === 'admin' ? '관리자' : '사용자';
   $('bOwner').classList.toggle('hidden', !S.owner); $('bShare').classList.toggle('hidden', !!S.owner); loadWho();
+  setupStack();
   initMap().then(() => { M.onClick(mapClicked); drawSites(); loadDay(); addEventListener('resize', () => M.relayout()); gpsAuto(); });
 }
 function boot() {
@@ -1182,7 +1215,7 @@ function boot() {
   if (lsGet('stdr_hero') === 'off') $('panel').classList.add('nohero');
   const heroLbl = () => $('bHeroX').textContent = $('panel').classList.contains('nohero') ? '프로그램 소개 펼치기 ▾' : '접기 ▴';
   $('bHeroX').onclick = () => { const p = $('panel'); p.classList.toggle('nohero'); lsSet('stdr_hero', p.classList.contains('nohero') ? 'off' : 'on'); heroLbl(); };
-  $('tabs').onclick = e => { const t = e.target.closest('button')?.dataset.t; if (t === 'fold') { $('panel').classList.add('fold'); return; } if (t) setTab(t); };
+  $('tabs').onclick = e => { const t = e.target.closest('button')?.dataset.t; if (t === 'fold') { $('panel').classList.add('fold'); return; } if (t) { $('panel').classList.remove('fold'); setTab(t); } };
   $('bGuide').onclick = openGuide; $('bXls').onclick = openXls; $('bShare').onclick = openShare; $('bOwner').onclick = () => openOwner();
   $('bTheme').onclick = () => { const d = document.documentElement, v = d.dataset.theme === 'dark' ? 'light' : 'dark'; d.dataset.theme = v; lsSet('stdr_theme', v); };
   $('brand').onclick = () => { S.view = null; viewBar(); S.date = today(); loadDay(); };
@@ -1246,12 +1279,19 @@ async function pushTrack() {
 function onFix(lat, lng, acc, ts) {
   if (acc > 80) return;
   const d = new Date(ts || Date.now()), day = ymd(d), t = Math.round(d.getHours() * 3600 + d.getMinutes() * 60 + d.getSeconds());
-  if (day !== TRK.date) { if (TRK.dirty) pushTrack(); if (day === S.date || TRK.date === S.date) { TRK.date = day; TRK.pts = jGet(trkKey(day), []); } else { TRK.date = day; TRK.pts = jGet(trkKey(day), []); } }
+  if (day !== TRK.date) { if (TRK.dirty) pushTrack(); const follow = !S.view && (S.date === TRK.date || !TRK.date);
+    TRK.date = day; TRK.pts = jGet(trkKey(day), []); if (follow && S.date !== day) { S.date = day; loadDay(); } }
   const L = TRK.pts[TRK.pts.length - 1];
   gpsLast = { lat, lng, acc, ts: d };
   if (!L || hav({ lat: L[1], lng: L[2] }, { lat, lng }) >= 15 || t - L[0] >= 120) { TRK.pts.push([t, +lat.toFixed(6), +lng.toFixed(6), Math.round(acc)]); saveTrack(); }
   if (!document.hidden) { showMe(); gpsBadge(); }
-  clearTimeout(autoT); autoT = setTimeout(() => { if (!document.hidden && S.date === TRK.date && !S.view) { autoLegs(); drawTrack(); } }, 20000);
+  autoSoon();
+}
+/* 실시간 갱신 — 위치가 들어올 때마다 늦어도 10초 안에 구간·경로를 다시 그림(예전에는 움직이는 동안 갱신이 계속 미뤄졌음) */
+let autoLast = 0;
+function autoSoon() {
+  const run = () => { autoT = null; autoLast = Date.now(); if (!document.hidden && S.date === TRK.date && !S.view) { autoLegs(); drawTrack(); } };
+  if (autoT) return; const wait = Math.max(0, 10000 - (Date.now() - autoLast)); autoT = setTimeout(run, wait);
 }
 function showMe() {
   if (!M || !gpsLast) return;
@@ -1291,7 +1331,9 @@ async function gpsStop(keepPref) {
   gpsId = null; if (TRK.dirty) pushTrack(); gpsBadge(); liveStart(false);
 }
 function gpsAuto() { gpsBadge(); if (gpsWanted() && !S.view) gpsStart(false); setTimeout(() => liveStart(false), 1500); }
-document.addEventListener('visibilitychange', () => { if (document.hidden) { liveStop(); if (TRK.dirty) pushTrack(); } else liveStart(false); if (document.hidden) { } else if (gpsId != null && TRK.date === S.date && !S.view) { showMe(); autoLegs(); drawTrack(); } });
+let lastToday = today();
+document.addEventListener('visibilitychange', () => { if (!document.hidden && today() !== lastToday) { if (!S.view && S.date === lastToday) { S.date = today(); loadDay(); } lastToday = today(); }
+  if (document.hidden) { liveStop(); if (TRK.dirty) pushTrack(); } else liveStart(false); if (document.hidden) { } else if (gpsId != null && TRK.date === S.date && !S.view) { showMe(); autoLegs(); drawTrack(); } });
 function gpsBadge() {
   const b = $('gpsBadge'); if (!b) return;
   const on = gpsId != null;
@@ -1303,60 +1345,105 @@ function drawTrack() {
   if (!M || TRK.date !== S.date || TRK.pts.length < 2) return;
   trkShapes.push(M.line(TRK.pts.map(p => [p[1], p[2]]), { color: '#5f6b7d', weight: 3, opacity: .55, dash: true, z: 1 }));
 }
-/* 머문 곳 찾기 → 구간 자동 생성 */
-function stays(P) {
-  const out = []; let i = 0;
-  while (i < P.length) {
-    let j = i + 1; while (j < P.length && hav({ lat: P[i][1], lng: P[i][2] }, { lat: P[j][1], lng: P[j][2] }) < 120) j++;
-    const dur = P[j - 1][0] - P[i][0];
-    if (dur >= 300 || (i === 0 && j - i >= 2 && dur >= 120)) { const g = P.slice(i, j); out.push({ i0: i, i1: j - 1, t0: P[i][0], t1: P[j - 1][0], lat: g.reduce((a, b) => a + b[1], 0) / g.length, lng: g.reduce((a, b) => a + b[2], 0) / g.length }); }
+/* =====================================================================
+ * GPS → 구간 자동 생성 (v1.3.0)
+ *   · 등록된 사업장·본사·지사·내 장소 반경 안을 지나거나 머물면 그곳이 구간의 도착지 겸 다음 구간의 출발지
+ *   · 그 밖의 임의 지점은 자동으로 나누지 않음 → 「✂ 여기서 구간 나누기」로 수동 지정(r.cuts)
+ *   · 하루 첫 위치(사업장이 아니면 「출발 위치」)에서 시작, 마지막 지점 → 현재 위치는 「이동 중」 구간으로 실시간 표시
+ * ===================================================================== */
+const SITE_R = 150;                       // 사업장 도착으로 보는 반경(m)
+function allPlaces() { return [...S.places.map(x => ({ ...x, kind: 'place', key: x.key || 'pl:' + x.name })), ...PLACES0]; }
+function placeAt(p, R0 = SITE_R) { let best = null, bd = 1e9; allPlaces().forEach(q => { const d = hav(p, q); if (d < bd) { bd = d; best = q; } }); return bd <= R0 ? best : null; }
+function nearPlace(p) { return placeAt(p, 250); }
+const P2 = p => ({ lat: p[1], lng: p[2] });
+function leaveT(P, j, at, tLast) {         // j번째 점이 처음 벗어난 점 → 실제 출발 시각 추정(30km/h 기준으로 거슬러 계산)
+  if (j >= P.length) return tLast; return Math.max(tLast, P[j][0] - Math.round(hav(at, P2(P[j])) / 8.3));
+}
+function bounds(P, r) {
+  const B = [];
+  for (let i = 0; i < P.length;) {
+    const pl = placeAt(P2(P[i])); if (!pl) { i++; continue; }
+    let j = i + 1; while (j < P.length && hav(pl, P2(P[j])) <= SITE_R * 1.4) j++;
+    B.push({ key: pl.key, pt: ptOf(pl), tIn: P[i][0], tOut: leaveT(P, j, pl, P[j - 1][0]), i0: i, i1: j - 1, left: j < P.length });
     i = j;
   }
-  return out;
+  (r.cuts || []).forEach(c => {          // 수동으로 나눈 지점
+    let k = 0; while (k + 1 < P.length && P[k + 1][0] <= c.t) k++;
+    B.push({ key: 'cut:' + c.t, cut: true, pt: { name: c.name, lat: c.lat, lng: c.lng, kind: 'gps', addr: c.addr || '' }, tIn: c.t, tOut: c.t, i0: k, i1: k, left: k < P.length - 1 });
+  });
+  B.sort((x, y) => x.tIn - y.tIn);
+  // 같은 곳을 잠깐 벗어났다 돌아온 것은 한 번으로 합침
+  for (let k = 1; k < B.length; k++) { const a = B[k - 1], b = B[k];
+    if (a.key === b.key && pathM(P.slice(a.i1, b.i0 + 1)) < 400) { a.tOut = b.tOut; a.i1 = b.i1; a.left = b.left; B.splice(k--, 1); } }
+  // 하루 시작: 첫 위치가 사업장이 아니면 「출발 위치」
+  if (P.length && (!B.length || B[0].i0 > 0)) {
+    let k = 1; while (k < P.length && hav(P2(P[0]), P2(P[k])) < 120) k++;
+    if (!B.length || pathM(P.slice(0, B[0].i0 + 1)) >= 300)
+      B.unshift({ key: 'start', start: true, pt: { name: `출발 위치 ${hm(P[0][0] / 60)}`, lat: P[0][1], lng: P[0][2], kind: 'gps' }, tIn: P[0][0], tOut: leaveT(P, k, P2(P[0]), P[k - 1][0]), i0: 0, i1: k - 1, left: k < P.length });
+  }
+  return B;
 }
-function nearPlace(p) { let best = null, bd = 1e9; [...S.places.map(x => ({ ...x, kind: 'place' })), ...PLACES0].forEach(q => { const d = hav(p, q); if (d < bd) { bd = d; best = q; } }); return bd <= 250 ? best : null; }
+function pathM(seg) { let m = 0; for (let x = 1; x < seg.length; x++) m += hav(P2(seg[x - 1]), P2(seg[x])); return m; }
 let autoBusy = false;
 async function autoLegs() {
   if (autoBusy || S.view || !S.route || TRK.date !== S.route.date) return; autoBusy = true;
   try {
-    const P = TRK.pts, st = stays(P), r = S.route;
-    const prev = new Map(r.legs.filter(l => l.auto).map(l => [l.autoKey, l]));
-    const auto = [];
-    for (let k = 0; k + 1 < st.length; k++) {
-      const a = st[k], b = st[k + 1], seg = P.slice(a.i1, b.i0 + 1); if (seg.length < 2) continue;
-      const path = seg.map(p => [p[1], p[2]]); let m = 0; for (let x = 1; x < path.length; x++) m += dA(path[x - 1], path[x]);
-      if (m < 200) continue;
-      const pa = nearPlace(a), pb = nearPlace(b), key = `${a.t1}|${b.t0}`;
-      const from = pa ? { ...ptOf(pa) } : { name: `머문 곳 ${hm(a.t0 / 60)}`, lat: a.lat, lng: a.lng, kind: 'gps' };
-      const to = pb ? { ...ptOf(pb) } : { name: `머문 곳 ${hm(b.t0 / 60)}`, lat: b.lat, lng: b.lng, kind: 'gps' };
-      const v = m / Math.max(60, b.t0 - a.t1) * 3.6;
-      const old = prev.get(key) || {};
-      const mode = old.mode ?? (v < 7 ? 'walk' : '');
-      const leg = { id: old.id || uid(), auto: true, autoKey: key, from: old.fromFixed ? old.from : from, to: old.toFixed ? old.to : to, fromFixed: old.fromFixed, toFixed: old.toFixed,
-        mode, purpose: old.purpose || '', dep: hm(a.t1 / 60), arr: hm(b.t0 / 60), km: Math.round(m / 100) / 10, gpsKm: Math.round(m / 100) / 10, path: simplify(path, 15), src: 'gps',
-        toll: old.toll, tollM: old.tollM, kmM: old.kmM, sec: b.t0 - a.t1, ck: old.ck };
-      // 통행료는 같은 출발·도착을 카카오 길찾기로 확인(차량일 때만)
-      const lm = legMode(r, leg);
+    const P = TRK.pts, r = S.route, B = bounds(P, r), skip = new Set(r.skip || []);
+    const olds = r.legs.filter(l => l.auto), prev = new Map(olds.map(l => [l.autoKey, l])), prevFrom = new Map(olds.map(l => [String(l.autoKey).split('>')[0], l]));
+    const auto = [], bk = b => `${b.key}@${b.tIn}`;
+    const make = (a, b, live) => {
+      const seg = P.slice(a.i1, live ? P.length : b.i0 + 1); if (seg.length < 2) return null;
+      const m = pathM(seg); if (m < (live ? 150 : 200)) return null;
+      const key = `${bk(a)}>${live ? 'live' : bk(b)}`; if (skip.has(key)) return null;
+      const old = prev.get(key) || prevFrom.get(bk(a)) || {};
+      const last = seg[seg.length - 1], tEnd = live ? last[0] : b.tIn, v = m / Math.max(60, tEnd - a.tOut) * 3.6;
+      const to = live ? { name: '이동 중 · 현재 위치', lat: last[1], lng: last[2], kind: 'gps' } : b.pt;
+      return { id: old.id || uid(), auto: true, autoKey: key, live: !!live, from: old.fromFixed ? old.from : a.pt, to: !live && old.toFixed && old.autoKey === key ? old.to : to,
+        fromFixed: old.fromFixed, toFixed: !live && old.autoKey === key ? old.toFixed : false, mode: old.mode ?? (v < 7 ? 'walk' : ''), purpose: old.purpose || '',
+        dep: hm(a.tOut / 60), arr: live ? '' : hm(b.tIn / 60), km: Math.round(m / 100) / 10, gpsKm: Math.round(m / 100) / 10,
+        path: simplify(seg.map(p => [p[1], p[2]]), 15), src: 'gps', toll: old.autoKey === key ? old.toll : undefined, tollM: old.tollM, kmM: old.kmM, sec: tEnd - a.tOut, ck: old.ck, now: live ? hm(last[0] / 60) : '' };
+    };
+    for (let k = 0; k + 1 < B.length; k++) { const leg = make(B[k], B[k + 1]); if (!leg) continue;
+      const lm = legMode(r, leg);   // 통행료는 같은 출발·도착을 카카오 길찾기로 확인(차량일 때만)
       if (MODES[lm]?.api === 'navi' && leg.toll == null) { const res = await routeFor(lm, leg.from, leg.to); if (res.src === 'kakao') leg.toll = res.toll || 0; }
-      if (leg.toll == null) leg.toll = 0;
-      auto.push(leg);
-    }
-    // 아직 끝나지 않은(이동 중) 마지막 구간: 마지막 머문 곳 → 현재 위치
-    const last = st[st.length - 1];
-    if (last && P.length - 1 > last.i1) { const seg = P.slice(last.i1); const path = seg.map(p => [p[1], p[2]]); let m = 0; for (let x = 1; x < path.length; x++) m += dA(path[x - 1], path[x]);
-      if (m >= 300) { const pa = nearPlace(last); const old = prev.get('live') || {}; auto.push({ id: old.id || uid(), auto: true, autoKey: 'live', live: true, from: pa ? ptOf(pa) : { name: `머문 곳 ${hm(last.t0 / 60)}`, lat: last.lat, lng: last.lng, kind: 'gps' },
-        to: { name: '이동 중(현재 위치)', lat: path[path.length - 1][0], lng: path[path.length - 1][1], kind: 'gps' }, mode: old.mode ?? '', purpose: old.purpose || '', dep: hm(last.t1 / 60), arr: '', km: Math.round(m / 100) / 10, path: simplify(path, 15), src: 'gps', toll: 0, sec: seg[seg.length - 1][0] - last.t1 }); } }
+      if (leg.toll == null) leg.toll = 0; auto.push(leg); }
+    const L = B[B.length - 1]; if (L && L.left) { const lv = make(L, null, true); if (lv) { lv.toll = 0; auto.push(lv); } }
     const manual = r.legs.filter(l => !l.auto);
-    const before = JSON.stringify(r.legs.map(l => [l.autoKey, l.dep, l.arr, l.km, l.from?.name, l.to?.name]));
+    const sig = () => JSON.stringify(r.legs.map(l => [l.autoKey, l.dep, l.arr, l.km, l.now, l.from?.name, l.to?.name]));
+    const before = sig();
     r.legs = [...manual, ...auto].sort((x, y) => (toMin(x.dep) ?? 9999) - (toMin(y.dep) ?? 9999));
-    if (JSON.stringify(r.legs.map(l => [l.autoKey, l.dep, l.arr, l.km, l.from?.name, l.to?.name])) !== before) { save(); if (S.tab === 'day') renderPanel(); drawRoute(false); summary(); }
+    if (sig() !== before) { save(); if (S.tab === 'day') safeRender(); drawRoute(false); summary(); }
   } finally { autoBusy = false; }
 }
+/* 입력 중에는 화면을 다시 그리지 않음(글자가 지워지지 않게) — 입력을 마치면 그림 */
+let pendRender = false;
+function safeRender() { const f = document.activeElement; if (f && $('pbody').contains(f) && /INPUT|TEXTAREA|SELECT/.test(f.tagName)) { pendRender = true; return; } renderPanel(); }
+document.addEventListener('focusout', () => setTimeout(() => { if (pendRender) { const f = document.activeElement; if (!(f && $('pbody').contains(f) && /INPUT|TEXTAREA|SELECT/.test(f.tagName))) { pendRender = false; if (S.tab === 'day') renderPanel(); } } }, 200));
+/* 임의 지점을 구간 경계로 — 수동 */
+function cutHere() {
+  if (S.view) return; if (!gpsLast) return toast('아직 현재 위치를 받지 못했습니다');
+  const d = gpsLast.ts, t = d.getHours() * 3600 + d.getMinutes() * 60 + d.getSeconds();
+  if (ymd(d) !== S.date) return toast('오늘 날짜에서만 나눌 수 있습니다');
+  editText('여기서 구간 나누기', '이 지점의 이름 (도착지 겸 다음 구간 출발지)', `지정 위치 ${hm(t / 60)}`, async name => {
+    const r = S.route; r.cuts = (r.cuts || []).concat({ t, lat: +gpsLast.lat.toFixed(6), lng: +gpsLast.lng.toFixed(6), name: name || `지정 위치 ${hm(t / 60)}` });
+    if (M.addr) { try { const ad = await M.addr(gpsLast.lat, gpsLast.lng); if (ad) r.cuts[r.cuts.length - 1].addr = ad; } catch (e) { } }
+    save(); await autoLegs(); renderPanel(); toast('지금 위치를 구간 경계로 정했습니다'); });
+}
+function cutAt(i) {   // 자동 구간 안의 시각을 골라 나누기
+  const l = S.route.legs[i]; if (!l || !l.auto) return;
+  editText('구간 나누기', `나눌 시각 (${l.dep}~${l.arr || l.now || ''})`, l.dep, v => {
+    const m = toMin(v); if (m == null) return toast('시각을 HH:MM 으로 적어 주세요'); const t = m * 60;
+    const P = TRK.pts; let k = 0; while (k + 1 < P.length && P[k + 1][0] <= t) k++; const p = P[k]; if (!p) return;
+    const r = S.route; r.cuts = (r.cuts || []).concat({ t, lat: p[1], lng: p[2], name: `지정 위치 ${hm(m)}` }); save(); autoLegs().then(renderPanel); toast(`${hm(m)} 지점에서 구간을 나눴습니다`); });
+}
+function uncut(key) { const r = S.route, t = +String(key).slice(4); r.cuts = (r.cuts || []).filter(c => c.t !== t); save(); autoLegs().then(renderPanel); toast('구간 나누기를 취소했습니다'); }
 function demoTrack() {   // 데모: 예시 동선(본사 → 무림피앤피 사택)의 GPS 점
-  const a = byKey('hq'), b = byKey('site:3'), out = []; let t = 10 * 3600;
-  for (let k = 0; k < 8; k++) { out.push([t, a.lat + k * 1e-5, a.lng, 10]); t += 120; }
-  for (let k = 1; k <= 40; k++) { const f = k / 40; out.push([t, +(a.lat + (b.lat - a.lat) * f).toFixed(6), +(a.lng + (b.lng - a.lng) * f + Math.sin(f * 9) * 0.01).toFixed(6), 8]); t += 60; }
-  for (let k = 0; k < 6; k++) { out.push([t, b.lat, b.lng + k * 1e-5, 10]); t += 120; }
+  const h = byKey('hq'), a = byKey('br:동부') || h, b = byKey('site:3'), out = []; let t = 8 * 3600 + 40 * 60;
+  const go = (p, q, n, dt) => { for (let k = 1; k <= n; k++) { const f = k / n; out.push([t, +(p.lat + (q.lat - p.lat) * f).toFixed(6), +(p.lng + (q.lng - p.lng) * f + Math.sin(f * 7) * 0.004).toFixed(6), 8]); t += dt; } };
+  out.push([t, h.lat, h.lng, 10]); t += 1500;            // 본사에서 출발
+  go(h, a, 30, 60); t += 1800; out.push([t, a.lat, a.lng + 2e-5, 9]);   // 동부지사 도착·머묾
+  go(a, b, 35, 70); t += 900; out.push([t, b.lat + 2e-5, b.lng, 9]);
+  go(b, { lat: b.lat + 0.04, lng: b.lng + 0.05 }, 12, 60);               // 이동 중(현재)
   return out;
 }
 /* 사용자 정보 — GPS 자동 기록 켜기/끄기 */
@@ -1368,7 +1455,7 @@ function openMe() {
     <div class="sw"><span class="t"><b>GPS로 점검 경로 자동 기록</b><small>${NATIVE ? '앱을 설치하고 처음 실행한 순간부터 화면이 꺼져도 24시간 기록합니다. 기록 중에는 알림 표시줄에 「위치 기록 중」이 보입니다.' : '이 브라우저가 열려 있는 동안 기록합니다. 화면이 꺼져도 기록하려면 안드로이드 앱을 설치하세요.'}</small></span>
       <label class="tg"><input type="checkbox" id="meGps" ${on ? 'checked' : ''}><span></span></label></div>
     <div class="tagline">상태: <b>${run ? '기록 중' : '정지'}</b>${gpsLast ? ` · 마지막 위치 ${hm(gpsLast.ts.getHours() * 60 + gpsLast.ts.getMinutes())} (오차 ${Math.round(gpsLast.acc)}m)` : ''} · ${TRK.date === today() ? '오늘' : E(TRK.date)} 기록 점 ${TRK.pts.length}개</div>
-    <div class="tagline">기록된 위치는 내 「일일 점검 경로」 기록과 같은 공개 규칙을 따릅니다(기본: 나만 보기). 머문 곳(5분 이상)을 사업장과 맞추고, 머문 곳 사이를 구간(실제 출발·도착 · 실제 km · 통행료)으로 자동으로 만듭니다.</div>
+    <div class="tagline">기록된 위치는 내 「일일 점검 경로」 기록과 같은 공개 규칙을 따릅니다(기본: 나만 보기). 등록된 사업장·본사·지사·내 장소를 지나거나 머물면 그곳을 구간의 도착지·출발지로 삼아 구간(실제 출발·도착 · 실제 km · 통행료)을 자동으로 만듭니다. 임의 지점은 「✂ 구간 나누기」로 직접 정합니다.</div>
     <div class="row" style="margin-top:12px"><button id="meAuto">↻ GPS로 오늘 구간 다시 만들기</button></div>
     <div class="row" style="margin-top:10px"><a href="${APP.main}" target="_blank" rel="noopener"><button>🏠 통합관리 시스템</button></a><button class="red" id="bOut">로그아웃</button></div></div>`);
   $('bOut').onclick = logout;

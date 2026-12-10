@@ -1,8 +1,8 @@
 {
-  "version": "1.2.0",
-  "date": "2026-12-09",
-  "note": "공개 규칙 변경 — 제작자가 정한 허용·제한은 사용자에게 보이지 않음 · 제작자 기록은 제작자만 · 제작자는 상단에서 사용자만 고르면 기록 보기",
-  "html": "releases/Daily-Inspection-Route_v1.2.0.html",
-  "apk": "releases/Daily-Inspection-Route_v1.2.0.apk",
+  "version": "1.3.0",
+  "date": "2026-12-11",
+  "note": "GPS 실시간 구간(출발 즉시 「이동 중」 표시 · 10초마다 갱신) · 시각 오류 수정 · 사업장 통과 시 자동 도착/출발 · 임의 지점 수동 나누기 · 휴대폰은 경로 위 · 지도 아래",
+  "html": "releases/Daily-Inspection-Route_v1.3.0.html",
+  "apk": "releases/Daily-Inspection-Route_v1.3.0.apk",
   "pc_min": "1.0.0"
 }

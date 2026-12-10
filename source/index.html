@@ -188,6 +188,20 @@ textarea{min-height:64px;resize:vertical}
 .bar select{width:auto;min-height:32px;padding:2px 6px}
 @media(max-width:700px){.mapnote{left:12px;font-size:12px;padding:6px 9px}.bar .clock{font-size:16px;width:56px}}
 @media(max-width:900px){.bar{flex-wrap:wrap;gap:6px 10px}.bar .st{gap:10px}.bar .st b{font-size:15px}.bar .rp{flex-basis:100%}}
+
+/* 휴대폰·폴드: 패널 위(넓게) · 지도 아래(전체) */
+.mapjump{display:none}
+body.stack{overflow-y:auto;overflow-x:hidden;height:auto;min-height:100%;padding-top:var(--toph,60px);padding-bottom:calc(var(--barh,90px) + 18px)}
+body.stack .panel{position:relative!important;left:auto!important;right:auto!important;top:auto!important;bottom:auto!important;width:auto!important;height:auto!important;max-height:none!important;margin:8px;transform:none!important;border-radius:14px}
+body.stack .panel .pbody{overflow:visible;flex:none}
+body.stack .panel.fold .pbody{display:none}
+body.stack .fold-btn{display:none!important}
+body.stack #mapWrap{position:relative;height:calc(100svh - var(--toph,60px) - var(--barh,90px) - 30px);min-height:380px;margin:0 8px;border-radius:14px;overflow:hidden;box-shadow:var(--shadow)}
+body.stack #map{position:absolute!important;inset:0!important}
+body.stack .mtools{position:absolute!important;top:10px!important;right:10px!important}
+body.stack .mapnote{position:absolute!important;top:10px!important;left:10px!important;right:64px!important;max-width:none}
+body.stack .mapjump{display:inline-flex;align-items:center}
+body.stack .viewbar{top:var(--toph,56px)}
 </style>
 <div class="bar" id="bar">
   <div class="st">
@@ -197,6 +211,7 @@ textarea{min-height:64px;resize:vertical}
     <div><b class="num" id="sTime">-</b><span>운행시간</span></div>
   </div>
   <button class="gps off" id="gpsBadge" title="GPS 자동 기록 — 누르면 내 정보">📡 GPS</button>
+  <button id="bMapJump" class="mapjump" title="지도 ↔ 경로">🗺 지도</button>
   <div class="rp">
     <button class="pri" id="bPlay" title="경로 재생">▶</button>
     <input type="range" id="slider" min="0" max="1440" value="0" aria-label="재생 시각">
