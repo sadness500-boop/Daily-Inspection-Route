@@ -6,7 +6,7 @@
  * ===================================================================== */
 (function () {
 'use strict';
-const APP = { code: 'stdr', name: 'Daily Inspection Route (일일 점검 경로)', ver: '1.3.3',
+const APP = { code: 'stdr', name: 'Daily Inspection Route (일일 점검 경로)', ver: '1.4.0',
   web: 'https://sadness500-boop.github.io/Daily-Inspection-Route/',
   main: 'https://sadness500-boop.github.io/S-Tec-Operations-and-Sales-Integrated-Management-System/',
   manual: 'https://sadness500-boop.github.io/Daily-Inspection-Route/manuals/Daily-Inspection-Route_사용자매뉴얼.pdf',
@@ -416,7 +416,7 @@ function renderDay() {
     <div class="sec">구간 <small style="font-weight:500;color:var(--mut);font-size:12px">${t.n}개 · ${km1(t.km)}km · 통행료 ${won(t.toll)}원</small></div>
     <div id="legs">${r.legs.map((l, i) => legCard(l, i, base)).join('') || `<div class="empty">아직 구간이 없습니다.<br>${S.view ? '' : '아래 「＋ 구간 추가」를 누르거나 지도의 사업장을 눌러 「출발지로」를 고르세요.'}</div>`}</div>
     ${S.view ? '' : `${gpsId != null && S.date === today() ? `<div class="row" style="margin-top:6px"><button id="bCut" title="지금 위치를 도착지로 하고, 여기서 다음 구간을 시작">✂ 지금 여기서 구간 나누기</button></div>` : ''}<div class="row" style="margin-top:6px"><button class="pri" id="bAddLeg">＋ 구간 추가</button><button id="bRecalc">↻ 다시 계산</button></div>
-    <div class="tagline">📡 GPS 기록 중에는 등록된 사업장·본사·지사·내 장소(반경 ${SITE_R}m)를 지나거나 머물면 자동으로 구간의 도착지·출발지가 됩니다. 그 밖의 지점은 「✂ 지금 여기서 구간 나누기」나 구간의 「✂ 중간에서 나누기」로 직접 정합니다.</div>`}
+    <div class="tagline">📡 GPS 기록 중에는 등록된 사업장·본사·지사·내 장소 1km 안으로 지나가거나 머물면 자동으로 구간의 도착지·출발지가 됩니다. 그 밖의 지점은 「✂ 지금 여기서 구간 나누기」나 구간의 「✂ 중간에서 나누기」로 직접 정합니다.</div>`}
     <div class="lab">메모 (익일 계획 등)</div><textarea id="dMemo" ${ro()} placeholder="예) 익일계획: PHA외동2, 씨티알모빌리티">${E(r.memo || '')}</textarea>
     <div class="tagline">거리·통행료는 카카오 길찾기 기준(자동차·승합·대형버스는 차종별 통행료). 실제 값이 다르면 숫자를 눌러 고칠 수 있습니다.</div>`;
   b.querySelector('#dDate').onchange = e => { if (e.target.value) { S.date = e.target.value; loadDay(); } };
@@ -850,7 +850,7 @@ function openGuide() {
   dlg(`<div class="bh"><h3>📘 사용자 매뉴얼 — Daily Inspection Route</h3><button class="sm" data-close>✕</button></div><div class="bb guide">
     <p><a href="${APP.manual}" target="_blank" rel="noopener">📄 화면 사진이 들어간 사용자 매뉴얼(PDF) 열기</a></p>
     <h4>1. 화면 구성</h4><ul><li><b>가운데 지도</b>: 카카오맵. 색 점 = 에스텍 그룹 사업장(파랑 동부 · 초록 서부 · 주황 남부 · 보라 중부), 빨강 「본」 = 본사, 남색 「지」 = 지사.</li><li><b>왼쪽 패널</b>: 오늘 경로 · 두 지점 · 사업장 · 기록 보기.</li><li><b>아래 막대</b>: 하루 구간 수 · 운행거리 · 통행료 · 운행시간 · ▶ 경로 재생.</li></ul>
-    <h4>📡 휴대폰 GPS 자동 기록(기본 구동 방식)</h4><ol><li>안드로이드 앱을 설치하고 처음 열어 로그인하면 위치 권한을 묻습니다 — 「앱 사용 중에만 허용」(정확한 위치 켜기)과 알림을 허용하세요. 「항상 허용」은 필요 없습니다.</li><li>그 순간부터 화면이 꺼져도 24시간 위치를 기록합니다(알림 표시줄에 「위치 기록 중」).</li><li>5분 이상 머문 곳을 찾아 사업장 이름과 맞추고, 머문 곳 사이를 구간으로 자동으로 만듭니다 — 실제 출발·도착 시각, 실제 이동 km, 통행료.</li><li>업무용도만 적으면 차량일지가 완성됩니다. 지점 이름이 틀리면 지점을 눌러 고칩니다.</li><li>정지하려면 화면 아래 「📡 GPS」 또는 상단 이름 → 내 정보 → 「GPS로 점검 경로 자동 기록」을 끕니다.</li></ol>
+    <h4>📡 휴대폰 GPS 자동 기록(기본 구동 방식)</h4><ol><li><b>하루 종일 기록은 안드로이드 앱(APK)에서만 됩니다.</b> 크롬에서 「홈 화면에 추가/설치」한 화면은 화면이 켜져 있을 때만 기록합니다.</li><li>안드로이드 앱을 설치하고 처음 열어 로그인하면 위치 권한을 묻습니다 — 「앱 사용 중에만 허용」(정확한 위치 켜기)과 알림을 허용하세요. 「항상 허용」은 필요 없습니다.</li><li>그 순간부터 화면이 꺼져도 24시간 위치를 기록합니다(알림 표시줄에 「위치 기록 중」).</li><li>등록된 사업장·본사·지사·내 장소 <b>1km 안으로 지나가면</b> 그곳이 구간의 도착지 겸 다음 구간의 출발지가 됩니다 — 실제 출발·도착 시각, 실제 이동 km, 통행료. 그 밖의 지점은 「✂ 구간 나누기」로 직접 정합니다.</li><li>최근 앱 목록에서 앱을 밀어 지우지 말고, 휴대폰 설정 › 배터리 › 「사용하지 않는 앱 절전」에서 이 앱을 빼 두세요.</li><li>업무용도만 적으면 차량일지가 완성됩니다. 지점 이름이 틀리면 지점을 눌러 고칩니다.</li><li>정지하려면 화면 아래 「📡 GPS」 또는 상단 이름 → 내 정보 → 「GPS로 점검 경로 자동 기록 (이 기기)」를 끕니다. 켜고 끄는 것은 기기마다 따로이며, PC는 기본으로 기록하지 않습니다.</li></ol>
     <h4>2. 하루 점검 경로 만들기</h4><ol><li>날짜를 고릅니다(기본 오늘).</li><li><b>이동수단</b>을 처음에 정합니다: 도보 / 대중교통 / 자차(자전거·오토바이·자동차·경차·승합차·대형버스).</li><li>「＋ 구간 추가」 → 지점 A(출발)·지점 B(도착)를 고릅니다. 사업장 목록 · 카카오 장소 검색 · 지도에서 찍기 · 현재 위치 중 편한 방법을 씁니다.</li><li>다음 구간을 추가하면 앞 구간의 도착지가 자동으로 출발지가 됩니다(1구간 A→B, 2구간 C→D, 3구간 E→F …).</li><li>특정 구간만 다른 이동수단이면 구간 머리의 선택 칸에서 바꿉니다.</li><li>출발·도착할 때 「지금」을 누르면 <b>실제 출발시간·도착시간</b>이 들어갑니다(직접 입력도 됨).</li><li>운행거리(km)·통행료(고속도로·유료도로)·예상 소요가 자동 계산됩니다. 숫자를 누르면 직접 고칠 수 있습니다(✎).</li></ol>
     <h4>3. 두 지점 조회</h4><p>불특정 지점 1·2를 고르고 이동수단·출발 시각을 정한 뒤 「경로 조회」 → km · 통행료 · 예상 도착. 「오늘 경로에 구간으로 추가」로 바로 기록합니다.</p>
     <h4>4. 차량일지 엑셀</h4><p>상단 📊 엑셀 → 기간을 고르고 「엑셀 만들기」. 「일일 점검 경로 data」의 ■ 차량일지 양식(운행시간 · 출발지명 · 도착지명 · 업무용도 · 운행거리 · 통행료)으로 만들어집니다. 기존 일일동향보고 엑셀을 불러와 구간으로 바꿀 수도 있습니다.</p>
@@ -935,34 +935,52 @@ if (/^https?:/.test(location.protocol)) { setTimeout(verCheck, 2500); document.a
  *   · 머문 곳(5분 이상)을 찾아 사업장과 맞추고, 머문 곳 사이를 구간으로 자동 생성(실제 출발·도착 · 실제 km · 통행료)
  *   · 사용자 정보(이름 단추)에서 언제든 정지 · 재개
  * ===================================================================== */
-const TRK = { date: '', pts: [], dirty: false };
+let TRK = { date: '', pts: [], dirty: false };   // 지도에 보이는 날의 위치 기록
+let REC = { date: '', pts: [], dirty: false };   // 이 휴대폰이 지금 기록 중인 내 위치(오늘) — 다른 사람 기록을 보는 중에도 따로 저장
 const NATIVE = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
 const MOBILE = NATIVE || /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent);
 const BGP = () => window.Capacitor?.Plugins?.BackgroundGeolocation;
 let gpsId = null, gpsLast = null, meOv = null, meEl = null, trkShapes = [], autoT = null, pushT = null;
 const trkKey = d => `stdr_trk_${S.me?.id}_${d}`;
-const gpsWanted = () => S.prefs.gps === undefined ? MOBILE : !!S.prefs.gps;
+/* GPS 켜짐/꺼짐은 「기기마다」 따로 — 휴대폰은 기본 켜짐, PC는 기본 꺼짐(PC가 휴대폰 기록을 덮어쓰지 않게) */
+const gpsWanted = () => { const v = lsGet('stdr_gps_dev'); return v === '1' ? true : v === '0' ? false : MOBILE; };
+const sentKey = d => `stdr_trk_sent_${S.me?.id}_${d}`;
+let lastPush = 0, lastPushOk = null, lastPushErr = '', pushing = false;
 async function loadTrack(d) {
-  TRK.date = d; TRK.pts = []; const id = ownerId();
-  if (!S.view) TRK.pts = jGet(trkKey(d), []);
+  const own = !S.view, id = ownerId(); let T;
+  if (own && d === today()) { if (REC.date !== d) REC = { date: d, pts: jGet(trkKey(d), []), dirty: false }; T = REC; }
+  else T = { date: d, pts: own ? jGet(trkKey(d), []) : [], dirty: false };
   if (!DEMO && SB) { const q = await SB.from('dr_tracks').select('pts').eq('owner', id).eq('track_date', d).maybeSingle();
-    if (!q.error && q.data && q.data.pts) { const m = new Map(); [...q.data.pts, ...TRK.pts].forEach(p => m.set(p[0], p)); TRK.pts = [...m.values()].sort((a, b) => a[0] - b[0]); } }
-  if (DEMO && d === '2026-12-08' && !TRK.pts.length) TRK.pts = demoTrack();
+    if (!q.error && q.data && q.data.pts) { const m = new Map(); [...q.data.pts, ...T.pts].forEach(p => m.set(p[0], p)); T.pts = [...m.values()].sort((a, b) => a[0] - b[0]); } }
+  if (DEMO && d === '2026-12-08' && !T.pts.length) T.pts = demoTrack();
+  TRK = T;
 }
-function saveTrack() { if (S.view || !S.me) return; lsSet(trkKey(TRK.date), JSON.stringify(TRK.pts)); TRK.dirty = true; clearTimeout(pushT); pushT = setTimeout(pushTrack, 60000); }
+function saveTrack() { if (!S.me) return; lsSet(trkKey(REC.date), JSON.stringify(REC.pts)); REC.dirty = true; clearTimeout(pushT); pushT = setTimeout(pushTrack, 60000); }
+/* 서버 저장 — 새로 생긴 점만 보내고 서버가 합침(여러 기기가 서로 덮어쓰지 않음) */
 async function pushTrack() {
-  if (DEMO || !SB || !TRK.dirty) return; TRK.dirty = false;
-  const q = await SB.from('dr_tracks').upsert({ owner: S.me.id, track_date: TRK.date, pts: TRK.pts, updated_at: new Date().toISOString() });
-  if (q.error) TRK.dirty = true;
+  if (DEMO || !SB || !S.me || pushing) return; const Rc = REC; if (!Rc.date) return;
+  const sent = +(lsGet(sentKey(Rc.date)) || -1), add = Rc.pts.filter(p => p[0] > sent); if (!add.length) { Rc.dirty = false; return; }
+  pushing = true;
+  try {
+    let q = await SB.rpc('dr_track_add', { p_date: Rc.date, p_pts: add });
+    if (q.error && /dr_track_add|function|schema cache/i.test(q.error.message || '')) {   // 서버 SQL이 예전 것이면 서버 값과 합쳐서 저장
+      const s = await SB.from('dr_tracks').select('pts').eq('owner', S.me.id).eq('track_date', Rc.date).maybeSingle(); const m = new Map(); [...((s.data && s.data.pts) || []), ...Rc.pts].forEach(p => m.set(p[0], p));
+      q = await SB.from('dr_tracks').upsert({ owner: S.me.id, track_date: Rc.date, pts: [...m.values()].sort((a, b) => a[0] - b[0]), updated_at: new Date().toISOString() }); }
+    if (!q.error) { const lt = add[add.length - 1][0]; lsSet(sentKey(Rc.date), String(lt)); Rc.dirty = Rc.pts.some(p => p[0] > lt); lastPush = Date.now(); lastPushOk = new Date(); lastPushErr = ''; }
+    else { lastPushErr = q.error.message || '저장 실패'; lastPush = Date.now(); }
+  } catch (e) { lastPushErr = String(e.message || e); lastPush = Date.now(); } finally { pushing = false; }
 }
 function onFix(lat, lng, acc, ts) {
-  if (acc > 80) return;
-  const d = new Date(ts || Date.now()), day = ymd(d), t = Math.round(d.getHours() * 3600 + d.getMinutes() * 60 + d.getSeconds());
-  if (day !== TRK.date) { if (TRK.dirty) pushTrack(); const follow = !S.view && (S.date === TRK.date || !TRK.date);
-    TRK.date = day; TRK.pts = jGet(trkKey(day), []); if (follow && S.date !== day) { S.date = day; loadDay(); } }
-  const L = TRK.pts[TRK.pts.length - 1];
-  gpsLast = { lat, lng, acc, ts: d };
-  if (!L || hav({ lat: L[1], lng: L[2] }, { lat, lng }) >= 15 || t - L[0] >= 120) { TRK.pts.push([t, +lat.toFixed(6), +lng.toFixed(6), Math.round(acc)]); saveTrack(); }
+  if (!S.me || !isFinite(lat) || !isFinite(lng)) return;
+  const d = new Date(ts && ts > 1e12 ? ts : Date.now()), day = ymd(d), t = Math.round(d.getHours() * 3600 + d.getMinutes() * 60 + d.getSeconds());
+  gpsLast = { lat, lng, acc: acc || 0, ts: d };
+  if (acc > 120) { if (!document.hidden) { showMe(); gpsBadge(); } return; }   // 오차가 너무 큰 점은 저장하지 않음
+  if (day !== REC.date) { const prev = REC.date; if (prev && REC.dirty) pushTrack();
+    REC = { date: day, pts: jGet(trkKey(day), []), dirty: false };
+    if (!S.view) { if (S.date === day) TRK = REC; else if (!prev || S.date === prev) { S.date = day; loadDay(); } } }
+  const L = REC.pts[REC.pts.length - 1];
+  if (!L || hav({ lat: L[1], lng: L[2] }, { lat, lng }) >= 15 || t - L[0] >= 120) { REC.pts.push([t, +lat.toFixed(6), +lng.toFixed(6), Math.round(acc || 0)]); saveTrack(); }
+  if (REC.dirty && Date.now() - lastPush > 45000) pushTrack();   // 백그라운드에서도 위치가 들어올 때 바로 서버 저장(타이머에 기대지 않음)
   if (!document.hidden) { showMe(); gpsBadge(); }
   autoSoon();
 }
@@ -994,7 +1012,7 @@ async function gpsStart(ask) {
   const B = BGP();
   try {
     if (B) {
-      gpsId = await B.addWatcher({ backgroundTitle: '일일 점검 경로 — 위치 기록 중', backgroundMessage: '점검 경로를 자동 기록하고 있습니다. 정지: 앱 › 이름 › GPS 자동 기록', requestPermissions: true, stale: false, distanceFilter: 10 },
+      gpsId = await B.addWatcher({ backgroundTitle: '일일 점검 경로 — 위치 기록 중', backgroundMessage: '점검 경로를 자동 기록하고 있습니다. 정지: 앱 › 이름 › GPS 자동 기록', requestPermissions: true, stale: false, distanceFilter: 8 },
         (loc, err) => { if (err) { if (err.code === 'NOT_AUTHORIZED') gpsDenied(B); return; } onFix(loc.latitude, loc.longitude, loc.accuracy, loc.time); });
     } else if (navigator.geolocation) {
       gpsId = navigator.geolocation.watchPosition(p => onFix(p.coords.latitude, p.coords.longitude, p.coords.accuracy, p.timestamp),
@@ -1007,12 +1025,14 @@ function gpsDenied(B) { gpsStop(true); ask('위치 권한이 필요합니다', '
 async function gpsStop(keepPref) {
   const B = BGP();
   if (gpsId != null && gpsId !== 'demo') { try { if (B) await B.removeWatcher({ id: gpsId }); else navigator.geolocation.clearWatch(gpsId); } catch (e) { } }
-  gpsId = null; if (TRK.dirty) pushTrack(); gpsBadge(); liveStart(false);
+  gpsId = null; if (REC.dirty) pushTrack(); gpsBadge(); liveStart(false);
 }
-function gpsAuto() { gpsBadge(); if (gpsWanted() && !S.view) gpsStart(false); setTimeout(() => liveStart(false), 1500); }
+function gpsAuto() { gpsBadge(); if (gpsWanted()) gpsStart(false); setTimeout(() => liveStart(false), 1500);
+  setTimeout(() => { if (!S.me) return; const d = today(); if (REC.date !== d) REC = { date: d, pts: jGet(trkKey(d), []), dirty: false }; REC.dirty = true; pushTrack(); }, 4000);
+  try { const old = ymd(new Date(Date.now() - 21 * 864e5)); Object.keys(localStorage).filter(k => k.startsWith('stdr_trk_') && k.slice(-10) < old).forEach(k => localStorage.removeItem(k)); } catch (e) { } }
 let lastToday = today();
 document.addEventListener('visibilitychange', () => { if (!document.hidden && today() !== lastToday) { if (!S.view && S.date === lastToday) { S.date = today(); loadDay(); } lastToday = today(); }
-  if (document.hidden) { liveStop(); if (TRK.dirty) pushTrack(); } else liveStart(false); if (document.hidden) { } else if (gpsId != null && TRK.date === S.date && !S.view) { showMe(); autoLegs(); drawTrack(); } });
+  if (document.hidden) { liveStop(); if (REC.dirty) pushTrack(); } else liveStart(false); if (document.hidden) { } else if (gpsId != null && TRK.date === S.date && !S.view) { showMe(); autoLegs(); drawTrack(); } });
 function gpsBadge() {
   const b = $('gpsBadge'); if (!b) return;
   const on = gpsId != null;
@@ -1030,7 +1050,8 @@ function drawTrack() {
  *   · 그 밖의 임의 지점은 자동으로 나누지 않음 → 「✂ 여기서 구간 나누기」로 수동 지정(r.cuts)
  *   · 하루 첫 위치(사업장이 아니면 「출발 위치」)에서 시작, 마지막 지점 → 현재 위치는 「이동 중」 구간으로 실시간 표시
  * ===================================================================== */
-const SITE_R = 150;                       // 사업장 도착으로 보는 반경(m)
+const SITE_R = 1000;                      // 이 거리 안으로 지나가면 그 사업장을 구간 경계로(m)
+const SITE_HIT = 300;                      // 이 거리 안이면 「들른 것」(도착·출발 시각을 그 안에서 계산)
 function allPlaces() { return [...S.places.map(x => ({ ...x, kind: 'place', key: x.key || 'pl:' + x.name })), ...PLACES0]; }
 function placeAt(p, R0 = SITE_R) { let best = null, bd = 1e9; allPlaces().forEach(q => { const d = hav(p, q); if (d < bd) { bd = d; best = q; } }); return bd <= R0 ? best : null; }
 function nearPlace(p) { return placeAt(p, 250); }
@@ -1038,19 +1059,35 @@ const P2 = p => ({ lat: p[1], lng: p[2] });
 function leaveT(P, j, at, tLast) {         // j번째 점이 처음 벗어난 점 → 실제 출발 시각 추정(30km/h 기준으로 거슬러 계산)
   if (j >= P.length) return tLast; return Math.max(tLast, P[j][0] - Math.round(hav(at, P2(P[j])) / 8.3));
 }
+/* 사업장 근처 통과 찾기 — 1km 안에 들어온 구간마다 가장 가까운 사업장 하나(300m 안으로 들어간 곳은 모두) */
+function visits(P) {
+  const PL = allPlaces(), near = P.map(p => { let b = null, bd = 1e9; for (const q of PL) { const d0 = hav(P2(p), q); if (d0 < bd) { bd = d0; b = q; } } return bd <= SITE_R ? { q: b, d: bd } : null; });
+  const V = [];
+  for (let i = 0; i < P.length;) {
+    if (!near[i]) { i++; continue; }
+    let j = i; while (j + 1 < P.length && near[j + 1]) j++;
+    const subs = [];
+    for (let k = i; k <= j;) { const q = near[k].q; let m = k, md = near[k].d, mi = k; while (m + 1 <= j && near[m + 1].q === q) { m++; if (near[m].d < md) { md = near[m].d; mi = m; } } subs.push({ q, i0: k, i1: m, md, mi }); k = m + 1; }
+    let keep = subs.filter(s => s.md <= SITE_HIT); if (!keep.length) keep = [subs.reduce((x, y) => y.md < x.md ? y : x)];
+    keep.forEach(s => { let a0 = s.mi, b0 = s.mi;
+      if (s.md <= SITE_HIT) { a0 = s.i0; while (a0 < s.i1 && near[a0].d > SITE_HIT) a0++; b0 = s.i1; while (b0 > a0 && near[b0].d > SITE_HIT) b0--; }
+      V.push({ q: s.q, a: a0, b: b0, hit: s.md <= SITE_HIT }); });
+    i = j + 1;
+  }
+  return V;
+}
 function bounds(P, r) {
   const B = [];
-  for (let i = 0; i < P.length;) {
-    const pl = placeAt(P2(P[i])); if (!pl) { i++; continue; }
-    let j = i + 1; while (j < P.length && hav(pl, P2(P[j])) <= SITE_R * 1.4) j++;
-    B.push({ key: pl.key, pt: ptOf(pl), tIn: P[i][0], tOut: leaveT(P, j, pl, P[j - 1][0]), i0: i, i1: j - 1, left: j < P.length });
-    i = j;
-  }
+  visits(P).forEach(v => B.push({ key: v.q.key, hit: v.hit, pt: ptOf(v.q), tIn: P[v.a][0], tOut: v.hit ? leaveT(P, v.b + 1, v.q, P[v.b][0]) : P[v.b][0], i0: v.a, i1: v.b, left: v.b < P.length - 1 }));
   (r.cuts || []).forEach(c => {          // 수동으로 나눈 지점
     let k = 0; while (k + 1 < P.length && P[k + 1][0] <= c.t) k++;
     B.push({ key: 'cut:' + c.t, cut: true, pt: { name: c.name, lat: c.lat, lng: c.lng, kind: 'gps', addr: c.addr || '' }, tIn: c.t, tOut: c.t, i0: k, i1: k, left: k < P.length - 1 });
   });
   B.sort((x, y) => x.tIn - y.tIn);
+  // 지나가기만 한 사업장(300m 밖)이 들른 곳과 800m 안이면 빼서 아주 짧은 구간이 생기지 않게
+  for (let k = 0; k < B.length; k++) { const b = B[k]; if (b.hit !== false) continue;
+    const pv = B[k - 1], nx = B[k + 1];
+    if ((pv && pv.hit !== false && pathM(P.slice(pv.i1, b.i0 + 1)) < 800) || (nx && nx.hit !== false && pathM(P.slice(b.i1, nx.i0 + 1)) < 800)) B.splice(k--, 1); }
   // 같은 곳을 잠깐 벗어났다 돌아온 것은 한 번으로 합침
   for (let k = 1; k < B.length; k++) { const a = B[k - 1], b = B[k];
     if (a.key === b.key && pathM(P.slice(a.i1, b.i0 + 1)) < 400) { a.tOut = b.tOut; a.i1 = b.i1; a.left = b.left; B.splice(k--, 1); } }
@@ -1131,16 +1168,17 @@ function openMe() {
   dlg(`<div class="bh"><h3>👤 내 정보 — ${E(S.me.name)}</h3><button class="sm" data-close>✕</button></div><div class="bb">
     <div class="info">${E(S.me.dept || '')} · ${E(S.owner ? '제작자' : S.me.role === 'admin' ? '관리자' : '사용자')}<br>${E(S.me.email || '')}</div>
     <div class="sec">📡 휴대폰 GPS 자동 기록 (24시간)</div>
-    <div class="sw"><span class="t"><b>GPS로 점검 경로 자동 기록</b><small>${NATIVE ? '앱을 설치하고 처음 실행한 순간부터 화면이 꺼져도 24시간 기록합니다. 기록 중에는 알림 표시줄에 「위치 기록 중」이 보입니다.' : '이 브라우저가 열려 있는 동안 기록합니다. 화면이 꺼져도 기록하려면 안드로이드 앱을 설치하세요.'}</small></span>
+    <div class="sw"><span class="t"><b>GPS로 점검 경로 자동 기록 (이 기기)</b><small>${NATIVE ? '앱을 설치하고 처음 실행한 순간부터 화면이 꺼져도 24시간 기록합니다. 기록 중에는 알림 표시줄에 「위치 기록 중」이 보입니다.' : '이 브라우저가 열려 있는 동안 기록합니다. 화면이 꺼져도 기록하려면 안드로이드 앱을 설치하세요.'}</small></span>
       <label class="tg"><input type="checkbox" id="meGps" ${on ? 'checked' : ''}><span></span></label></div>
-    <div class="tagline">상태: <b>${run ? '기록 중' : '정지'}</b>${gpsLast ? ` · 마지막 위치 ${hm(gpsLast.ts.getHours() * 60 + gpsLast.ts.getMinutes())} (오차 ${Math.round(gpsLast.acc)}m)` : ''} · ${TRK.date === today() ? '오늘' : E(TRK.date)} 기록 점 ${TRK.pts.length}개</div>
-    <div class="tagline">기록된 위치는 내 「일일 점검 경로」 기록과 같은 공개 규칙을 따릅니다(기본: 나만 보기). 등록된 사업장·본사·지사·내 장소를 지나거나 머물면 그곳을 구간의 도착지·출발지로 삼아 구간(실제 출발·도착 · 실제 km · 통행료)을 자동으로 만듭니다. 임의 지점은 「✂ 구간 나누기」로 직접 정합니다.</div>
+    <div class="info" style="margin-top:8px">${NATIVE ? '📱 <b>안드로이드 앱</b> — 화면이 꺼져도 기록합니다. 알림 표시줄의 「위치 기록 중」이 떠 있어야 하며, 최근 앱 목록에서 앱을 밀어 지우면 기록이 멈춥니다.' : MOBILE ? '⚠ <b>브라우저(크롬) 화면에서 실행 중</b> — 이 방식은 <b>화면이 켜져 있고 이 앱이 앞에 있을 때만</b> 기록됩니다. 하루 종일 기록하려면 <a href="https://github.com/sadness500-boop/Daily-Inspection-Route/releases/download/app-latest/stdr-latest.apk"><b>안드로이드 앱(APK)</b></a>을 설치해 그 앱으로 쓰세요.' : '💻 <b>PC</b> — PC는 기본으로 기록하지 않습니다(휴대폰 기록만 사용).'}</div>
+    <div class="tagline">이 기기: <b>${run ? '기록 중' : '정지'}</b>${gpsLast ? ` · 마지막 위치 ${hm(gpsLast.ts.getHours() * 60 + gpsLast.ts.getMinutes())} (오차 ${Math.round(gpsLast.acc)}m)` : ''} · 오늘 기록 점 ${REC.date === today() ? REC.pts.length : 0}개 · 서버 저장 ${lastPushOk ? hm(lastPushOk.getHours() * 60 + lastPushOk.getMinutes()) : '아직 없음'}${lastPushErr ? ` · <span style="color:var(--red)">저장 오류: ${E(lastPushErr)}</span>` : ''}</div>
+    <div class="tagline">기록된 위치는 내 「일일 점검 경로」 기록과 같은 공개 규칙을 따릅니다(기본: 나만 보기). 등록된 사업장·본사·지사·내 장소 1km 안으로 지나가거나 머물면 그곳을 구간의 도착지·출발지로 삼아 구간(실제 출발·도착 · 실제 km · 통행료)을 자동으로 만듭니다. 임의 지점은 「✂ 구간 나누기」로 직접 정합니다.</div>
     <div class="row" style="margin-top:12px"><button id="meAuto">↻ GPS로 오늘 구간 다시 만들기</button></div>
     <div class="row" style="margin-top:10px"><a href="${APP.main}" target="_blank" rel="noopener"><button>🏠 통합관리 시스템</button></a><button class="red" id="bOut">로그아웃</button></div></div>`);
   $('bOut').onclick = logout;
-  $('meGps').onchange = async e => { S.prefs.gps = e.target.checked; savePlaces();
+  $('meGps').onchange = async e => { lsSet('stdr_gps_dev', e.target.checked ? '1' : '0');
     if (e.target.checked) { await gpsStart(true); toast('GPS 자동 기록을 시작했습니다'); } else { await gpsStop(); toast('GPS 자동 기록을 정지했습니다 — 다시 켜기 전까지 기록하지 않습니다'); } openMe(); };
-  $('meAuto').onclick = async () => { closeDlg(); if (S.date !== today()) { S.date = today(); await loadDay(); } await loadTrack(today()); drawTrack(); await autoLegs(); toast('GPS 기록으로 오늘 구간을 만들었습니다'); };
+  $('meAuto').onclick = async () => { closeDlg(); if (S.date !== today()) { S.date = today(); await loadDay(); } await pushTrack(); await loadTrack(today()); drawTrack(); await autoLegs(); toast('GPS 기록으로 오늘 구간을 만들었습니다'); };
 }
 
 window.DIR = { S, APP, autoLegs, openMe, calcAll, exportXls, openGuide, openShare, openOwner, openXls, setTab };

@@ -1,5 +1,5 @@
 -- =====================================================================
---  Daily Inspection Route (일일 점검 경로) — 서버 SQL v1.2.0
+--  Daily Inspection Route (일일 점검 경로) — 서버 SQL v1.4.0
 --  Designed & Developed by Rat Rae Choi
 --
 --  ● 어디에 실행하나요?
@@ -367,3 +367,23 @@ grant execute on function public._uid_owner(uuid), public.dr_can_view(uuid), pub
 
 -- 확인
 select code, name, sort from public.program_registry where code in ('stac','stdr','ppopgi') order by sort;
+
+-- 9) v1.4.0 GPS 점 추가 저장(여러 기기가 서로 덮어쓰지 않게 — 서버에서 합침) -----------------
+create or replace function public.dr_track_add(p_date date, p_pts jsonb) returns integer
+language plpgsql security definer set search_path = public as $$
+declare merged jsonb;
+begin
+  if auth.uid() is null then raise exception 'no_session'; end if;
+  select coalesce(jsonb_agg(e order by (e->>0)::int), '[]'::jsonb) into merged from (
+    select distinct on ((e->>0)::int) e from (
+      select jsonb_array_elements(coalesce((select pts from public.dr_tracks where owner = auth.uid() and track_date = p_date), '[]'::jsonb)) e
+      union all
+      select jsonb_array_elements(coalesce(p_pts, '[]'::jsonb))
+    ) a order by (e->>0)::int
+  ) b;
+  insert into public.dr_tracks (owner, track_date, pts, updated_at) values (auth.uid(), p_date, merged, now())
+  on conflict (owner, track_date) do update set pts = excluded.pts, updated_at = now();
+  return jsonb_array_length(merged);
+end $$;
+revoke all on function public.dr_track_add(date, jsonb) from public, anon;
+grant execute on function public.dr_track_add(date, jsonb) to authenticated;
