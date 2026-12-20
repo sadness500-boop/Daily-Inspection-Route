@@ -1,8 +1,8 @@
 {
-  "version": "1.4.0",
-  "date": "2026-12-13",
-  "note": "GPS 기록 오류 수정 — 여러 기기가 서로 기록을 덮어쓰던 문제 해결(서버에서 합쳐 저장) · GPS 켜기/끄기는 기기마다(PC는 기본 꺼짐) · 다른 사람 기록을 보는 중에도 내 기록 저장 · 사업장 1km 안을 지나가면 구간으로 인식",
-  "html": "releases/Daily-Inspection-Route_v1.4.0.html",
-  "apk": "releases/Daily-Inspection-Route_v1.4.0.apk",
+  "version": "1.5.0",
+  "date": "2026-12-20",
+  "note": "이동한 모든 경로(GPS)를 지도에 파란 굵은 선으로 표시 · 출발/마지막 표시 · 휴대폰에서 경로가 화면 밖으로 벗어나던 문제 수정 · 통합관리 앱·크롬에서 열면 일일 점검 경로 앱으로 열기(24시간 기록) · 앱이 항상 최신 화면으로 자동 갱신",
+  "html": "releases/Daily-Inspection-Route_v1.5.0.html",
+  "apk": "releases/Daily-Inspection-Route_v1.5.0.apk",
   "pc_min": "1.0.0"
 }

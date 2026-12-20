@@ -54,6 +54,17 @@ jobs:
           printf '<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024"><rect width="1024" height="1024" fill="#0C2350"/></svg>' > assets/icon-background.svg
           npx capacitor-assets generate --android --iconBackgroundColor '#0C2350' --splashBackgroundColor '#0C2350' || true
           npx cap sync android
+          # 다른 앱(통합관리)·크롬에서 stdr://open 으로 이 앱을 바로 열 수 있게
+          python3 - <<'PY'
+          import re
+          f='android/app/src/main/AndroidManifest.xml'; s=open(f).read()
+          add='<intent-filter><action android:name="android.intent.action.VIEW" /><category android:name="android.intent.category.DEFAULT" /><category android:name="android.intent.category.BROWSABLE" /><data android:scheme="stdr" /></intent-filter>'
+          if 'android:scheme="stdr"' not in s:
+              i=s.index('<category android:name="android.intent.category.LAUNCHER"'); j=s.index('</intent-filter>', i)+len('</intent-filter>'); s=s[:j]+add+s[j:]
+              open(f,'w').write(s)
+          print('stdr scheme added')
+          PY
+          grep -c 'android:scheme="stdr"' android/app/src/main/AndroidManifest.xml
 
       - name: 버전 넣기
         run: |

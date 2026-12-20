@@ -1,5 +1,5 @@
 -- =====================================================================
---  Daily Inspection Route (일일 점검 경로) — 서버 SQL v1.4.0
+--  Daily Inspection Route (일일 점검 경로) — 서버 SQL v1.5.0
 --  Designed & Developed by Rat Rae Choi
 --
 --  ● 어디에 실행하나요?
@@ -387,3 +387,18 @@ begin
 end $$;
 revoke all on function public.dr_track_add(date, jsonb) from public, anon;
 grant execute on function public.dr_track_add(date, jsonb) to authenticated;
+
+-- 10) v1.5.0 GPS 기록 진단 로그(어떤 화면·버전에서 기록했는지 — 기록이 안 될 때 원인 확인용) ---------
+create table if not exists public.dr_gps_log (
+  id     bigserial primary key,
+  owner  uuid not null references auth.users(id) on delete cascade,
+  at     timestamptz not null default now(),
+  ver    text, mode text, "on" boolean, n int, note text, ua text
+);
+alter table public.dr_gps_log enable row level security;
+drop policy if exists dr_gps_log_ins on public.dr_gps_log;
+create policy dr_gps_log_ins on public.dr_gps_log for insert to authenticated with check (owner = auth.uid());
+drop policy if exists dr_gps_log_sel on public.dr_gps_log;
+create policy dr_gps_log_sel on public.dr_gps_log for select to authenticated using (owner = auth.uid() or public._is_owner());
+grant select, insert on public.dr_gps_log to authenticated;
+grant usage on sequence public.dr_gps_log_id_seq to authenticated;

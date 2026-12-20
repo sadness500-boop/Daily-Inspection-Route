@@ -3,8 +3,18 @@
   "appName": "일일 점검 경로",
   "webDir": "www",
   "server": {
+    "url": "https://sadness500-boop.github.io/Daily-Inspection-Route/",
     "androidScheme": "https",
-    "hostname": "sadness500-boop.github.io"
+    "allowNavigation": [
+      "sadness500-boop.github.io",
+      "*.supabase.co",
+      "dapi.kakao.com",
+      "*.kakao.com",
+      "*.daumcdn.net",
+      "github.com",
+      "objects.githubusercontent.com",
+      "release-assets.githubusercontent.com"
+    ]
   },
   "android": {
     "allowMixedContent": false,

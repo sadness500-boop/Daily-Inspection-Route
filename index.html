@@ -37,6 +37,12 @@ textarea{min-height:64px;resize:vertical}
 .spt .dl{display:none;position:absolute;top:calc(100% + 3px);left:50%;transform:translateX(-50%);white-space:nowrap;font-size:11.5px;font-weight:800;color:#14213d;background:rgba(255,255,255,.92);border:1px solid rgba(20,33,61,.18);padding:1px 6px;border-radius:7px;box-shadow:0 1px 3px rgba(0,0,0,.18);pointer-events:none;letter-spacing:-.2px}
 #map.lbls .spt .dl{display:block}
 .spt.hq .dl,.spt.branch .dl{color:#0b5d2a}
+
+/* 24시간 기록이 안 되는 화면 안내 */
+.modeban{position:relative;margin:8px;z-index:5;background:#fff4e5;color:#7a3e00;border:1px solid #f0b56a;border-radius:12px;padding:8px 12px;font-size:13px;line-height:1.5;box-shadow:0 4px 14px rgba(0,0,0,.18)}
+.modeban a{display:inline-block;margin:2px 4px;padding:3px 10px;border-radius:9px;background:#e8590c;color:#fff;font-weight:700;text-decoration:none}
+.modeban a+a{background:#fff;color:#7a3e00;border:1px solid #f0b56a}
+.modeban .sm{float:right}
 </style>
 </head>
 <body>
@@ -344,8 +350,9 @@ const STEC={"hq": {"name": "에스텍베스트 본사", "ceo": "진종세", "ceo
  * ===================================================================== */
 (function () {
 'use strict';
-const APP = { code: 'stdr', name: 'Daily Inspection Route (일일 점검 경로)', ver: '1.4.0',
+const APP = { code: 'stdr', name: 'Daily Inspection Route (일일 점검 경로)', ver: '1.5.0',
   web: 'https://sadness500-boop.github.io/Daily-Inspection-Route/',
+  apk: 'https://github.com/sadness500-boop/Daily-Inspection-Route/releases/download/app-latest/stdr-latest.apk',
   main: 'https://sadness500-boop.github.io/S-Tec-Operations-and-Sales-Integrated-Management-System/',
   manual: 'https://sadness500-boop.github.io/Daily-Inspection-Route/manuals/Daily-Inspection-Route_사용자매뉴얼.pdf',
   credit: 'Designed & Developed by Rat Rae Choi' };
@@ -431,7 +438,7 @@ function kakaoAdapter(el) {
   return { kind: 'kakao', raw: m,
     line(p, o) { const l = new K.Polyline({ map: m, path: p.map(LL), strokeColor: o.color, strokeWeight: o.weight || 6, strokeOpacity: o.opacity ?? .9, strokeStyle: o.dash ? 'shortdash' : 'solid', zIndex: o.z || 2 }); return { set: q => l.setPath(q.map(LL)), remove: () => l.setMap(null) }; },
     overlay(lat, lng, el, z, yA) { const ov = new K.CustomOverlay({ map: m, position: LL([lat, lng]), content: el, xAnchor: .5, yAnchor: yA ?? .5, zIndex: z || 3, clickable: true }); return { move: (a, b) => ov.setPosition(LL([a, b])), remove: () => ov.setMap(null), show: v => ov.setMap(v ? m : null) }; },
-    fit(p) { if (!p.length) return; const b = new K.LatLngBounds(); p.forEach(q => b.extend(LL(q))); m.setBounds(b, 70, 40, 100, 440); },
+    fit(p) { if (!p.length) return; const b = new K.LatLngBounds(); p.forEach(q => b.extend(LL(q))); const st = document.body.classList.contains('stack'); st ? m.setBounds(b, 50, 50, 50, 40) : m.setBounds(b, 70, 40, 100, 440); },
     center(a, b, lv) { m.setCenter(LL([a, b])); if (lv) m.setLevel(lv); },
     pan(a, b) { m.panTo(LL([a, b])); },
     onClick(cb) { K.event.addListener(m, 'click', e => cb(e.latLng.getLat(), e.latLng.getLng())); },
@@ -448,7 +455,7 @@ function leafletAdapter(el) {
   return { kind: 'osm', raw: m,
     line(p, o) { const l = L.polyline(p, { color: o.color, weight: o.weight || 6, opacity: o.opacity ?? .9, dashArray: o.dash ? '8 10' : null }).addTo(m); return { set: q => l.setLatLngs(q), remove: () => l.remove() }; },
     overlay(lat, lng, el, z, yA) { const mk = L.marker([lat, lng], { icon: L.divIcon({ className: '', html: '', iconSize: null }), zIndexOffset: (z || 3) * 100 }).addTo(m); const w = document.createElement('div'); w.style.transform = `translate(-50%,${yA === 1 ? '-100%' : '-50%'})`; w.appendChild(el); mk.getElement().appendChild(w); return { move: (a, b) => mk.setLatLng([a, b]), remove: () => mk.remove(), show: v => v ? mk.addTo(m) : mk.remove() }; },
-    fit(p) { if (p.length) m.fitBounds(p, { paddingTopLeft: [440, 80], paddingBottomRight: [70, 110], maxZoom: 16 }); },
+    fit(p) { if (!p.length) return; const st = document.body.classList.contains('stack'); m.fitBounds(p, st ? { padding: [40, 40], maxZoom: 16 } : { paddingTopLeft: [440, 80], paddingBottomRight: [70, 110], maxZoom: 16 }); },
     center(a, b, lv) { m.setView([a, b], lv ? LV(lv) : m.getZoom()); },
     pan(a, b) { m.panTo([a, b]); },
     onClick(cb) { m.on('click', e => cb(e.latlng.lat, e.latlng.lng)); },
@@ -728,6 +735,7 @@ function drawRoute(fit) {
   });
   Object.values(tags).forEach(t => rShapes.push(M.overlay(t.p.lat, t.p.lng, el(`${t.ls.join('·')} ${E(t.p.name)}`, 'ptag ' + (t.s ? 's' : t.e ? 'e' : '')), 6, 1.4)));
   if (S.twoRes && S.twoRes.path) { rShapes.push(M.line(S.twoRes.path, { color: '#e03131', weight: 6, dash: true, z: 3 })); }
+  if (TRK.date === S.date && TRK.pts.length > 1 && fit) TRK.pts.forEach(p => all.push([p[1], p[2]]));
   if (fit && all.length) M.fit(all);
 }
 
@@ -1278,8 +1286,21 @@ let REC = { date: '', pts: [], dirty: false };   // 이 휴대폰이 지금 기�
 const NATIVE = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
 const MOBILE = NATIVE || /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent);
 const BGP = () => window.Capacitor?.Plugins?.BackgroundGeolocation;
+/* 실행 방식: app = 일일 점검 경로 앱(24시간 기록) / inapp = 다른 앱(통합관리 등) 안 / web = 크롬·브라우저 / pc */
+const RUNMODE = () => BGP() ? 'app' : NATIVE ? 'inapp' : MOBILE ? 'web' : 'pc';
+let logAt = 0;
+async function gpsLog(note) {
+  if (DEMO || !SB || !S.me) return; if (note === 'push' && Date.now() - logAt < 10 * 60000) return; logAt = Date.now();
+  try { await SB.from('dr_gps_log').insert({ owner: S.me.id, ver: APP.ver, mode: RUNMODE(), on: gpsId != null, n: REC.pts.length, note, ua: navigator.userAgent.slice(0, 200) }); } catch (e) { }
+}
 let gpsId = null, gpsLast = null, meOv = null, meEl = null, trkShapes = [], autoT = null, pushT = null;
 const trkKey = d => `stdr_trk_${S.me?.id}_${d}`;
+/* 24시간 기록이 안 되는 화면이면 위에 안내 + 「일일 점검 경로 앱으로 열기」 */
+function modeBanner() {
+  const m = RUNMODE(); let b = $('modeBan'); if (m === 'app' || m === 'pc') { if (b) b.remove(); return; }
+  if (!b) { b = el('', 'modeban'); b.id = 'modeBan'; $('panel').prepend(b); }
+  b.innerHTML = `⚠ 지금은 <b>${m === 'inapp' ? '다른 앱(통합관리 등) 화면 안' : '크롬(브라우저) 화면'}</b>에서 열려 있어, <b>이 화면이 켜져 있을 때만</b> 경로가 기록됩니다. <a href="stdr://open">📲 일일 점검 경로 앱으로 열기</a> <a href="${APP.apk}" target="_blank" rel="noopener">앱 설치</a> <button class="sm" onclick="this.parentNode.remove()">✕</button>`;
+}
 /* GPS 켜짐/꺼짐은 「기기마다」 따로 — 휴대폰은 기본 켜짐, PC는 기본 꺼짐(PC가 휴대폰 기록을 덮어쓰지 않게) */
 const gpsWanted = () => { const v = lsGet('stdr_gps_dev'); return v === '1' ? true : v === '0' ? false : MOBILE; };
 const sentKey = d => `stdr_trk_sent_${S.me?.id}_${d}`;
@@ -1304,7 +1325,7 @@ async function pushTrack() {
     if (q.error && /dr_track_add|function|schema cache/i.test(q.error.message || '')) {   // 서버 SQL이 예전 것이면 서버 값과 합쳐서 저장
       const s = await SB.from('dr_tracks').select('pts').eq('owner', S.me.id).eq('track_date', Rc.date).maybeSingle(); const m = new Map(); [...((s.data && s.data.pts) || []), ...Rc.pts].forEach(p => m.set(p[0], p));
       q = await SB.from('dr_tracks').upsert({ owner: S.me.id, track_date: Rc.date, pts: [...m.values()].sort((a, b) => a[0] - b[0]), updated_at: new Date().toISOString() }); }
-    if (!q.error) { const lt = add[add.length - 1][0]; lsSet(sentKey(Rc.date), String(lt)); Rc.dirty = Rc.pts.some(p => p[0] > lt); lastPush = Date.now(); lastPushOk = new Date(); lastPushErr = ''; }
+    if (!q.error) { gpsLog('push'); const lt = add[add.length - 1][0]; lsSet(sentKey(Rc.date), String(lt)); Rc.dirty = Rc.pts.some(p => p[0] > lt); lastPush = Date.now(); lastPushOk = new Date(); lastPushErr = ''; }
     else { lastPushErr = q.error.message || '저장 실패'; lastPush = Date.now(); }
   } catch (e) { lastPushErr = String(e.message || e); lastPush = Date.now(); } finally { pushing = false; }
 }
@@ -1365,7 +1386,7 @@ async function gpsStop(keepPref) {
   if (gpsId != null && gpsId !== 'demo') { try { if (B) await B.removeWatcher({ id: gpsId }); else navigator.geolocation.clearWatch(gpsId); } catch (e) { } }
   gpsId = null; if (REC.dirty) pushTrack(); gpsBadge(); liveStart(false);
 }
-function gpsAuto() { gpsBadge(); if (gpsWanted()) gpsStart(false); setTimeout(() => liveStart(false), 1500);
+function gpsAuto() { gpsBadge(); setTimeout(() => gpsLog('start'), 6000); modeBanner(); if (gpsWanted()) gpsStart(false); setTimeout(() => liveStart(false), 1500);
   setTimeout(() => { if (!S.me) return; const d = today(); if (REC.date !== d) REC = { date: d, pts: jGet(trkKey(d), []), dirty: false }; REC.dirty = true; pushTrack(); }, 4000);
   try { const old = ymd(new Date(Date.now() - 21 * 864e5)); Object.keys(localStorage).filter(k => k.startsWith('stdr_trk_') && k.slice(-10) < old).forEach(k => localStorage.removeItem(k)); } catch (e) { } }
 let lastToday = today();
@@ -1377,10 +1398,20 @@ function gpsBadge() {
   b.className = 'gps ' + (on ? 'on' : 'off');
   b.innerHTML = on ? `📡 GPS 기록 중<small>${gpsLast ? '마지막 ' + hm(gpsLast.ts.getHours() * 60 + gpsLast.ts.getMinutes()) : '위치 찾는 중…'}</small>` : `📡 GPS 정지<small>${gpsWanted() ? '시작 중…' : '내 정보에서 켜기'}</small>`;
 }
+/* 실제로 움직인 모든 경로(GPS) — 파란 굵은 선 + 출발·현재(마지막) 표시 */
+let trkFitted = '';
 function drawTrack() {
   trkShapes.forEach(x => x.remove()); trkShapes = [];
-  if (!M || TRK.date !== S.date || TRK.pts.length < 2) return;
-  trkShapes.push(M.line(TRK.pts.map(p => [p[1], p[2]]), { color: '#5f6b7d', weight: 3, opacity: .55, dash: true, z: 1 }));
+  if (!M || TRK.date !== S.date || !TRK.pts.length) return;
+  const pts = TRK.pts.map(p => [p[1], p[2]]), f = TRK.pts[0], l = TRK.pts[TRK.pts.length - 1];
+  if (pts.length > 1) {
+    trkShapes.push(M.line(pts, { color: '#ffffff', weight: 9, opacity: .95, z: 1 }));
+    trkShapes.push(M.line(pts, { color: '#1c64f2', weight: 5, opacity: .9, z: 1 }));
+  }
+  trkShapes.push(M.overlay(f[1], f[2], el(`🟢 출발 ${hm(f[0] / 60)}`, 'ptag s'), 7, 1.4));
+  if (TRK.pts.length > 1) trkShapes.push(M.overlay(l[1], l[2], el(`${S.date === today() ? '📍 마지막' : '🏁 끝'} ${hm(l[0] / 60)}`, 'ptag e'), 7, 1.4));
+  const key = S.date + '|' + (S.view ? S.view.id : 'me');   // 그날 처음 그릴 때 경로 전체가 보이게
+  if (trkFitted !== key && !(S.route && S.route.legs && S.route.legs.length)) { trkFitted = key; M.fit(pts); }
 }
 /* =====================================================================
  * GPS → 구간 자동 생성 (v1.3.0)
@@ -1508,7 +1539,7 @@ function openMe() {
     <div class="sec">📡 휴대폰 GPS 자동 기록 (24시간)</div>
     <div class="sw"><span class="t"><b>GPS로 점검 경로 자동 기록 (이 기기)</b><small>${NATIVE ? '앱을 설치하고 처음 실행한 순간부터 화면이 꺼져도 24시간 기록합니다. 기록 중에는 알림 표시줄에 「위치 기록 중」이 보입니다.' : '이 브라우저가 열려 있는 동안 기록합니다. 화면이 꺼져도 기록하려면 안드로이드 앱을 설치하세요.'}</small></span>
       <label class="tg"><input type="checkbox" id="meGps" ${on ? 'checked' : ''}><span></span></label></div>
-    <div class="info" style="margin-top:8px">${NATIVE ? '📱 <b>안드로이드 앱</b> — 화면이 꺼져도 기록합니다. 알림 표시줄의 「위치 기록 중」이 떠 있어야 하며, 최근 앱 목록에서 앱을 밀어 지우면 기록이 멈춥니다.' : MOBILE ? '⚠ <b>브라우저(크롬) 화면에서 실행 중</b> — 이 방식은 <b>화면이 켜져 있고 이 앱이 앞에 있을 때만</b> 기록됩니다. 하루 종일 기록하려면 <a href="https://github.com/sadness500-boop/Daily-Inspection-Route/releases/download/app-latest/stdr-latest.apk"><b>안드로이드 앱(APK)</b></a>을 설치해 그 앱으로 쓰세요.' : '💻 <b>PC</b> — PC는 기본으로 기록하지 않습니다(휴대폰 기록만 사용).'}</div>
+    <div class="info" style="margin-top:8px">${RUNMODE() === 'inapp' ? '⚠ <b>통합관리 등 다른 앱 화면 안에서 열림</b> — 이 화면에서는 <b>켜져 있을 때만</b> 기록됩니다. 하루 종일 기록하려면 <a href="stdr://open"><b>일일 점검 경로 앱으로 열기</b></a>(앱이 없으면 <a href="' + APP.apk + '">설치</a>).' : NATIVE ? '📱 <b>일일 점검 경로 앱</b> — 화면이 꺼져도 기록합니다. 알림 표시줄의 「위치 기록 중」이 떠 있어야 하며, 최근 앱 목록에서 앱을 밀어 지우면 기록이 멈춥니다.' : MOBILE ? '⚠ <b>브라우저(크롬) 화면에서 실행 중</b> — 이 방식은 <b>화면이 켜져 있고 이 앱이 앞에 있을 때만</b> 기록됩니다. 하루 종일 기록하려면 <a href="https://github.com/sadness500-boop/Daily-Inspection-Route/releases/download/app-latest/stdr-latest.apk"><b>안드로이드 앱(APK)</b></a>을 설치해 그 앱으로 쓰세요.' : '💻 <b>PC</b> — PC는 기본으로 기록하지 않습니다(휴대폰 기록만 사용).'}</div>
     <div class="tagline">이 기기: <b>${run ? '기록 중' : '정지'}</b>${gpsLast ? ` · 마지막 위치 ${hm(gpsLast.ts.getHours() * 60 + gpsLast.ts.getMinutes())} (오차 ${Math.round(gpsLast.acc)}m)` : ''} · 오늘 기록 점 ${REC.date === today() ? REC.pts.length : 0}개 · 서버 저장 ${lastPushOk ? hm(lastPushOk.getHours() * 60 + lastPushOk.getMinutes()) : '아직 없음'}${lastPushErr ? ` · <span style="color:var(--red)">저장 오류: ${E(lastPushErr)}</span>` : ''}</div>
     <div class="tagline">기록된 위치는 내 「일일 점검 경로」 기록과 같은 공개 규칙을 따릅니다(기본: 나만 보기). 등록된 사업장·본사·지사·내 장소 1km 안으로 지나가거나 머물면 그곳을 구간의 도착지·출발지로 삼아 구간(실제 출발·도착 · 실제 km · 통행료)을 자동으로 만듭니다. 임의 지점은 「✂ 구간 나누기」로 직접 정합니다.</div>
     <div class="row" style="margin-top:12px"><button id="meAuto">↻ GPS로 오늘 구간 다시 만들기</button></div>
