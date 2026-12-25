@@ -19,4 +19,11 @@ for ph, val in [('/*SUPABASE*/', rd(V + 'supabase.js')), ('/*EXCELJS*/', '/* Exc
     html = html.replace(ph, val)
 out = sys.argv[1] if len(sys.argv) > 1 else ROOT + 'index.html'
 os.makedirs(os.path.dirname(os.path.abspath(out)), exist_ok=True)
+# 안전장치: index.html 에만 고친 내용이 있으면(빌드 없이 직접 고친 것) 덮어써서 지우지 않도록 멈춤 — source 로 옮긴 뒤 다시, 또는 --force
+if os.path.abspath(out) == os.path.abspath(ROOT + 'index.html') and os.path.exists(out) and '--force' not in sys.argv:
+    _cur = set(l.strip() for l in open(out, encoding='utf-8').read().split('\n') if len(l.strip()) > 20)
+    _new = set(l.strip() for l in html.split('\n'))
+    _lost = [l for l in _cur if l not in _new and 'version' not in l]
+    if _lost:
+        print('⛔ index.html 에만 있는 줄', len(_lost), '개 — 빌드하면 사라집니다:'); [print('   ', l[:120]) for l in _lost[:12]]; sys.exit(1)
 open(out, 'w', encoding='utf-8').write(html); print(out, len(html) // 1024, 'KB')

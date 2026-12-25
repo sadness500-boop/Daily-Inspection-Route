@@ -1,8 +1,8 @@
 {
-  "version": "1.5.0",
-  "date": "2026-12-20",
-  "note": "이동한 모든 경로(GPS)를 지도에 파란 굵은 선으로 표시 · 출발/마지막 표시 · 휴대폰에서 경로가 화면 밖으로 벗어나던 문제 수정 · 통합관리 앱·크롬에서 열면 일일 점검 경로 앱으로 열기(24시간 기록) · 앱이 항상 최신 화면으로 자동 갱신",
-  "html": "releases/Daily-Inspection-Route_v1.5.0.html",
-  "apk": "releases/Daily-Inspection-Route_v1.5.0.apk",
+  "version": "1.5.1",
+  "date": "2026-12-25",
+  "note": "안정화 — 15개 프로그램 공통 오류 방어(예기치 않은 오류에도 화면이 멈추지 않고 기록 · 저장공간 가득 참 알림), 공통 상단 버튼 최신화, 통합 로그인 · 인원명부 · 기준정보 연결 보강 · 지도(카카오 · 오픈스트리트맵)를 하나도 못 불러와도 경로 기록 · 계산 화면이 멈추지 않도록",
+  "html": "releases/Daily-Inspection-Route_v1.5.1.html",
+  "apk": "releases/Daily-Inspection-Route_v1.5.1.apk",
   "pc_min": "1.0.0"
 }

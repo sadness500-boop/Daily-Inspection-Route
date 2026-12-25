@@ -134,9 +134,14 @@ async function initMap() {
     mapNote(S.owner ? '<b>카카오맵 키가 아직 없습니다.</b> 상단 「🛠 제작자 관리 › 카카오맵·서버」에서 JavaScript 키를 한 번 등록하면 모든 사용자 화면이 카카오맵으로 바뀝니다.' : '<b>기본 지도로 표시 중</b> — 제작자가 카카오맵 키를 등록하면 카카오맵으로 바뀝니다.');
   }
   const css = document.createElement('link'); css.rel = 'stylesheet'; css.href = 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css'; document.head.appendChild(css);
-  await loadScript('https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js');
-  M = leafletAdapter($('map'));
+  try { await loadScript('https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js'); M = leafletAdapter($('map')); }
+  catch (e) {   /* v1.5.1 지도를 하나도 못 불러와도(인터넷 차단 · 오프라인) 경로 기록 · 계산 화면은 그대로 쓰도록 빈 지도로 */
+    M = nullAdapter(); mapNote('<b>지도를 불러오지 못했습니다</b> — 인터넷 연결을 확인하세요. 경로 기록 · 거리 입력은 그대로 쓸 수 있습니다.');
+  }
 }
+function nullAdapter() { const no = () => ({ set() { }, remove() { } });
+  return { kind: 'none', raw: null, line: no, overlay: no, fit() { }, center() { }, pan() { }, onClick() { }, relayout() { }, near() { return false; }, onZoom() { },
+    async addr() { return ''; }, async search() { return []; } }; }
 function mapNote(h) { const n = $('mapNote'); n.classList.toggle('hidden', !h); n.innerHTML = h + (h ? ' <button class="sm" id="bNoteX">닫기</button>' : ''); const x = $('bNoteX'); if (x) x.onclick = () => n.classList.add('hidden'); $('mtools').style.top = h ? (n.offsetHeight + 74) + 'px' : '66px'; }
 
 /* ---------- 사업장 표시 ---------- */
@@ -399,7 +404,7 @@ function drawRoute(fit) {
  * 왼쪽 패널
  * ===================================================================== */
 function setTab(t) { S.tab = t; document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.t === t)); renderPanel(); }
-function renderPanel() { ({ day: renderDay, two: renderTwo, site: renderSites, view: renderView })[S.tab](); }
+function renderPanel() { if (!S.route) S.route = newRoute(S.date); ({ day: renderDay, two: renderTwo, site: renderSites, view: renderView })[S.tab](); }
 const ro = () => S.view ? 'disabled' : '';
 function modePicker(cur, base) {
   return `<select data-k="mode" ${ro()}><option value="">기본(${E((MODES[base] || {}).n || '')})</option>${Object.entries(MODES).map(([k, v]) => `<option value="${k}"${cur === k ? ' selected' : ''}>${v.n}</option>`).join('')}</select>`;

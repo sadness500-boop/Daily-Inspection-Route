@@ -279,6 +279,60 @@ table.t th{background:var(--chip)}
 </style>
 <div class="gate hidden" id="gate"><div class="gbox" id="gbox"></div></div>
 
+<script>
+/* ---------------------------------------------------------------------
+ * 안정화 가드 (v1.12.1) — 15개 프로그램 공통
+ *  · 예기치 않은 오류가 나도 화면이 멈추지 않게: 오류를 기록(stec_err_log, 최근 50건)하고 짧은 안내만 띄움
+ *  · 저장공간(localStorage) 가득 참을 알려 줌 — 자료가 조용히 사라지는 일 방지
+ *  · 오류 기록은 제작자 관리 콘솔 「🩺 점검」에서 봄 · Designed & Developed by Rat Rae Choi
+ * --------------------------------------------------------------------- */
+(function () {
+  if (window.__stecGuard) return; window.__stecGuard = true;
+  var LOG = 'stec_err_log', last = 0, lastQ = 0;
+  var app = (location.pathname.split('/')[1] || location.hostname || 'app').slice(0, 60);
+  function rec(m, src) {
+    try { var a = JSON.parse(localStorage.getItem(LOG) || '[]'); if (!Array.isArray(a)) a = [];
+      if (a[0] && a[0].m === m && a[0].app === app) { a[0].n = (a[0].n || 1) + 1; a[0].t = new Date().toISOString(); }
+      else a.unshift({ t: new Date().toISOString(), app: app, m: String(m).slice(0, 300), s: String(src || '').slice(0, 200), n: 1 });
+      Storage.prototype.__stecSet.call(localStorage, LOG, JSON.stringify(a.slice(0, 50))); } catch (e) { }
+  }
+  function note(txt) {
+    var n = Date.now(); if (n - last < 20000 || !document.body) return; last = n;
+    try { var d = document.createElement('div');
+      d.setAttribute('style', 'position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:2147483000;background:#2b2f3a;color:#fff;font:600 13px/1.4 system-ui,sans-serif;padding:10px 16px;border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.25);max-width:92vw');
+      d.textContent = txt || '⚠ 잠깐 처리하지 못한 동작이 있었습니다 — 다시 눌러 주세요. 계속되면 새로고침(F5) 하세요.';
+      document.body.appendChild(d); setTimeout(function () { try { d.remove(); } catch (e) { } }, 6000); } catch (e) { }
+    try { document.querySelectorAll('#busy.on,#busy.show,.busy.on,.busy.show,#loading.on,#loading.show').forEach(function (b) { b.classList.remove('on', 'show'); }); } catch (e) { }
+  }
+  var IGN = /ResizeObserver loop|Script error\.?$|AbortError|The user aborted|NotAllowedError|play\(\) request|Failed to fetch|NetworkError|Load failed|network error|ChunkLoadError/i;
+  window.addEventListener('error', function (e) {
+    if (!e || (e.target && e.target !== window && e.target.tagName)) return;      // 그림·스크립트 불러오기 실패는 건너뜀
+    var m = e.message || (e.error && e.error.message) || ''; if (!m || IGN.test(m)) return;
+    rec(m, (e.filename || '').split('/').slice(-2).join('/') + ':' + (e.lineno || '') + (e.error && e.error.stack ? ' | ' + String(e.error.stack).split('\n').slice(1, 3).join(' ').replace(/\s+/g, ' ') : ''));
+    note();
+  });
+  window.addEventListener('unhandledrejection', function (e) {
+    var r = e && e.reason, m = r ? (r.message || (typeof r === 'string' ? r : '')) : ''; if (!m || IGN.test(m)) return;
+    rec(m, 'promise' + (r && r.stack ? ' | ' + String(r.stack).split('\n').slice(1, 3).join(' ').replace(/\s+/g, ' ') : '')); note();
+  });
+  try {
+    if (!Storage.prototype.__stecSet) {
+      var SP = Storage.prototype.setItem; Object.defineProperty(Storage.prototype, '__stecSet', { value: SP, enumerable: false, configurable: true });
+      Storage.prototype.setItem = function (k, v) {
+        try { return SP.call(this, k, v); }
+        catch (err) {
+          if (/quota|exceed/i.test((err && (err.name + ' ' + err.message)) || '')) {
+            rec('저장공간 부족: ' + k + ' (' + Math.round(String(v).length / 1024) + 'KB)', 'storage');
+            var n = Date.now(); if (n - lastQ > 60000) { lastQ = n; last = 0; note('⚠ 이 기기의 저장공간이 가득 찼습니다 — 사진·첨부가 많은 자료는 서버에 올리거나 오래된 자료를 정리해 주세요.'); }
+          }
+          throw err;
+        }
+      };
+    }
+  } catch (e) { }
+  window.StecGuard = { log: function () { try { return JSON.parse(localStorage.getItem(LOG) || '[]'); } catch (e) { return []; } }, clear: function () { try { localStorage.removeItem(LOG); } catch (e) { } }, rec: rec };
+})();
+</script>
 <script>/*SUPABASE*/</script>
 <script>/*EXCELJS*/</script>
 <script>/*SITES*/</script>
