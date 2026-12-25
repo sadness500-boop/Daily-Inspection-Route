@@ -1613,5 +1613,30 @@ window.DIR = { S, APP, autoLegs, openMe, calcAll, exportXls, openGuide, openShar
 boot();
 })();
 </script>
+<!-- STEC-INSTALL START — 휴대폰 크롬 「앱 설치」 버튼 · Designed & Developed by Rat Rae Choi -->
+<style>
+#stecInstall{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(14px + env(safe-area-inset-bottom,0px));z-index:2147483000;display:none;align-items:center;gap:8px;
+  background:#0b1757;color:#fff;border:1px solid rgba(255,255,255,.25);border-radius:999px;padding:8px 8px 8px 16px;box-shadow:0 8px 24px rgba(0,0,0,.28);font:700 14px/1.2 "Noto Sans KR",sans-serif;white-space:nowrap}
+#stecInstall.on{display:flex}
+#stecInstall button{font:inherit;border:0;border-radius:999px;cursor:pointer}
+#stecInstallGo{background:#3fb35a;color:#fff;padding:8px 14px}
+#stecInstallX{background:transparent;color:#b9c3ec;padding:6px 8px;font-size:16px}
+</style>
+<div id="stecInstall" role="region" aria-label="앱 설치"><span>📲 이 기기에 앱으로 설치</span><button id="stecInstallGo" type="button">설치</button><button id="stecInstallX" type="button" aria-label="닫기">✕</button></div>
+<script>
+(function(){
+  try {
+    if (window.Capacitor || location.protocol !== 'https:') return;
+    var standalone = (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
+    var box = document.getElementById('stecInstall'), ev = null, KEY = 'stec_install_hide:' + location.pathname;
+    var hidden = function(){ try { return Date.now() < +(localStorage.getItem(KEY) || 0); } catch(e) { return false; } };
+    window.addEventListener('beforeinstallprompt', function(e){ e.preventDefault(); ev = e; if (!standalone && !hidden()) box.classList.add('on'); });
+    document.getElementById('stecInstallGo').onclick = function(){ if (!ev) return; box.classList.remove('on'); ev.prompt(); ev.userChoice.finally(function(){ ev = null; }); };
+    document.getElementById('stecInstallX').onclick = function(){ box.classList.remove('on'); try { localStorage.setItem(KEY, String(Date.now() + 7 * 864e5)); } catch(e) {} };
+    window.addEventListener('appinstalled', function(){ box.classList.remove('on'); ev = null; });
+  } catch(e) {}
+})();
+</script>
+<!-- STEC-INSTALL END -->
 </body>
 </html>
