@@ -2,6 +2,7 @@
 # 사용법: python3 source/build.py [출력경로]   (저장소 최상위에서 실행)
 # Designed & Developed by Rat Rae Choi
 import base64, json, os, sys
+_ARGS = [a for a in sys.argv[1:] if not a.startswith('--')]   # --force 같은 옵션은 출력 경로가 아님
 S = os.path.dirname(os.path.abspath(__file__)) + '/'
 V = S + 'vendor/'
 ROOT = os.path.abspath(S + '..') + '/'
@@ -17,7 +18,7 @@ for ph, val in [('/*SUPABASE*/', rd(V + 'supabase.js')), ('/*EXCELJS*/', '/* Exc
                 ('/*SITES*/', scr(rd(S + 'sites.js'))), ('/*ASSETS*/', 'const ASSET=' + json.dumps(asset) + ';'), ('/*APP*/', scr(rd(S + 'app.js')))]:
     assert html.count(ph) == 1, ph
     html = html.replace(ph, val)
-out = sys.argv[1] if len(sys.argv) > 1 else ROOT + 'index.html'
+out = _ARGS[0] if len(_ARGS) > 0 else ROOT + 'index.html'
 os.makedirs(os.path.dirname(os.path.abspath(out)), exist_ok=True)
 # 안전장치: index.html 에만 고친 내용이 있으면(빌드 없이 직접 고친 것) 덮어써서 지우지 않도록 멈춤 — source 로 옮긴 뒤 다시, 또는 --force
 if os.path.abspath(out) == os.path.abspath(ROOT + 'index.html') and os.path.exists(out) and '--force' not in sys.argv:
