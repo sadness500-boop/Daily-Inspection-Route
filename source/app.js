@@ -6,7 +6,7 @@
  * ===================================================================== */
 (function () {
 'use strict';
-const APP = { code: 'stdr', name: 'Daily Inspection Route (일일 점검 경로)', ver: '1.5.1',
+const APP = { code: 'stdr', name: 'Daily Inspection Route (일일 점검 경로)', ver: '1.5.2',
   web: 'https://sadness500-boop.github.io/Daily-Inspection-Route/',
   apk: 'https://github.com/sadness500-boop/Daily-Inspection-Route/releases/download/app-latest/stdr-latest.apk',
   main: 'https://sadness500-boop.github.io/S-Tec-Operations-and-Sales-Integrated-Management-System/',
@@ -260,7 +260,7 @@ async function afterLogin() {
   const ac = await SB.rpc('app_check', { p_app: APP.code });
   if (!ac.error && ac.data && ac.data.ok === false && !me.owner) {
     gate(`<p style="font-size:15px"><b>사용할 수 없습니다</b></p><p>${E(REASON[ac.data.reason] || ac.data.reason)}</p><button class="pri" id="gOut" style="width:100%">다른 계정으로 로그인</button>`);
-    $('gOut').onclick = async () => { await SB.auth.signOut(); viewLogin(); }; return;
+    $('gOut').onclick = async () => { await SB.auth.signOut({scope:'local'}); viewLogin(); }; return;
   }
   S.me = me; S.owner = !!me.owner;
   const c = await SB.from('dr_config').select('k,v');
@@ -272,7 +272,7 @@ async function afterLogin() {
   $('gate').classList.add('hidden');
   start();
 }
-async function logout() { if (DEMO) { location.href = location.pathname; return; } await SB.auth.signOut(); location.reload(); }
+async function logout() { if (DEMO) { location.href = location.pathname; return; } await SB.auth.signOut({scope:'local'}); location.reload(); }
 
 /* =====================================================================
  * 기록 불러오기·저장 (서버 dr_routes — 기본 본인만, 로컬 캐시)
