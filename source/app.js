@@ -6,7 +6,7 @@
  * ===================================================================== */
 (function () {
 'use strict';
-const APP = { code: 'stdr', name: 'Daily Inspection Route (일일 점검 경로)', ver: '1.5.2',
+const APP = { code: 'stdr', name: 'Daily Inspection Route (일일 점검 경로)', ver: '1.5.3',
   web: 'https://sadness500-boop.github.io/Daily-Inspection-Route/',
   apk: 'https://github.com/sadness500-boop/Daily-Inspection-Route/releases/download/app-latest/stdr-latest.apk',
   main: 'https://sadness500-boop.github.io/S-Tec-Operations-and-Sales-Integrated-Management-System/',
@@ -286,7 +286,10 @@ async function loadDay() {
   let r = c[d] ? JSON.parse(JSON.stringify(c[d])) : null;
   if (!DEMO && SB) {
     const q = await SB.from('dr_routes').select('data,updated_at').eq('owner', id).eq('route_date', d).maybeSingle();
-    if (!q.error) r = q.data ? q.data.data : (S.view ? null : r && r._local ? r : null);
+    /* v1.5.3 이 기기에서 고쳤는데 서버에 아직 못 올린 기록(_local)이 서버 것보다 새것이면 이 기기 것을 쓰고 다시 올림 */
+    const keepLocal = !S.view && r && r._local && (!q.data || String(r.updated || '') > String(q.data.updated_at || ''));
+    if (!q.error) r = keepLocal ? r : q.data ? q.data.data : (S.view ? null : r && r._local ? r : null);
+    if (!q.error && keepLocal) setTimeout(pushDay, 1200);
     else if (S.view) toast('기록을 불러오지 못했습니다 — 보기 권한이 없거나 연결 오류');
   }
   S.route = r || newRoute(d); S.route.date = d; S.cur = -1;
@@ -1052,7 +1055,10 @@ function gpsAuto() { gpsBadge(); setTimeout(() => gpsLog('start'), 6000); modeBa
   try { const old = ymd(new Date(Date.now() - 21 * 864e5)); Object.keys(localStorage).filter(k => k.startsWith('stdr_trk_') && k.slice(-10) < old).forEach(k => localStorage.removeItem(k)); } catch (e) { } }
 let lastToday = today();
 document.addEventListener('visibilitychange', () => { if (!document.hidden && today() !== lastToday) { if (!S.view && S.date === lastToday) { S.date = today(); loadDay(); } lastToday = today(); }
-  if (document.hidden) { liveStop(); if (REC.dirty) pushTrack(); } else liveStart(false); if (document.hidden) { } else if (gpsId != null && TRK.date === S.date && !S.view) { showMe(); autoLegs(); drawTrack(); } });
+  if (document.hidden) { liveStop(); if (REC.dirty) pushTrack(); } else liveStart(false);
+  /* v1.5.3 다른 기기(PC·휴대폰·태블릿)에서 고친 오늘 경로를 화면으로 돌아올 때 다시 불러옴 — 입력 중이거나 아직 못 올린 변경이 있으면 건너뜀 */
+  if (!document.hidden && !DEMO && SB && S.me && S.tab === 'day' && !S.view && Date.now() - (window.__drPullAt || 0) > 20000) { const a = document.activeElement, busyIn = a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName);
+    if (!busyIn && !document.querySelector('.modal.on,.modal.show,.sheet.on')) { window.__drPullAt = Date.now(); setTimeout(() => { const c = cacheGet(S.me.id)[S.date]; if (!(c && c._local)) loadDay(); }, 600); } } if (document.hidden) { } else if (gpsId != null && TRK.date === S.date && !S.view) { showMe(); autoLegs(); drawTrack(); } });
 function gpsBadge() {
   const b = $('gpsBadge'); if (!b) return;
   const on = gpsId != null;
